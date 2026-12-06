@@ -3016,19 +3016,19 @@ class AppLocalizationsFa extends AppLocalizations {
   String get stickerSaved => 'در گالری ذخیره شد';
 
   @override
-  String get stickerAnimated => 'Animated';
+  String get stickerAnimated => 'متحرک';
 
   @override
-  String get stickerMakingVideo => 'Making the video…';
+  String get stickerMakingVideo => 'در حال ساخت ویدیو…';
 
   @override
-  String get stickerVideoSaved => 'Video saved to your gallery';
+  String get stickerVideoSaved => 'ویدیو در گالری ذخیره شد';
 
   @override
-  String get stickerMotionDraw => 'Trace';
+  String get stickerMotionDraw => 'رد';
 
   @override
-  String get stickerMotionComet => 'Comet';
+  String get stickerMotionComet => 'دنباله‌دار';
 
   @override
   String get stickerWeek => 'این هفته';
@@ -3115,7 +3115,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get weekStartSetting => 'شروع هفته';
 
   @override
-  String get streakByGoalSetting => 'Streak by weekly goal';
+  String get streakByGoalSetting => 'استریک بر اساس هدف هفتگی';
 
   @override
   String get stepOutOfWorkout => 'مکث و خروج';
@@ -7915,70 +7915,70 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get foodAiRow => 'Fill in with an AI';
+  String get foodAiRow => 'با هوش مصنوعی پر کن';
 
   @override
-  String get foodAiRowHint => 'From a label, a screenshot or a link';
+  String get foodAiRowHint => 'از روی برچسب، اسکرین‌شات یا لینک';
 
   @override
-  String get foodAiTitle => 'Food with AI';
+  String get foodAiTitle => 'غذا با هوش مصنوعی';
 
   @override
   String get foodAiHow =>
-      'Copy the request and paste it into any chatbot together with a photo of the nutrition label, a screenshot of the product or a link to it. Then paste its answer here.';
+      'درخواست را کپی کن و همراه با عکس برچسب مواد غذایی، اسکرین‌شات محصول یا لینکش در هر چت‌باتی بچسبان. بعد جوابش را اینجا بچسبان.';
 
   @override
-  String get foodAiCheck => 'The form fills itself in. Check the values against the label before saving.';
+  String get foodAiCheck => 'فرم خودش پر می‌شود. قبل از ذخیره مقادیر را با برچسب مقایسه کن.';
 
   @override
-  String get foodAiFill => 'Fill in the food';
+  String get foodAiFill => 'غذا را پر کن';
 
   @override
-  String get foodAiFilled => 'Food filled in';
+  String get foodAiFilled => 'غذا پر شد';
 
   @override
-  String get foodAiFilledHint => 'Check the values before saving';
+  String get foodAiFilledHint => 'قبل از ذخیره مقادیر را بررسی کن';
 
   @override
-  String get fastAdd => 'Add a past fast';
+  String get fastAdd => 'افزودن روزهٔ گذشته';
 
   @override
-  String get fastAddTitle => 'Add a fast';
+  String get fastAddTitle => 'افزودن روزه';
 
   @override
-  String get fastEditTitle => 'Edit fast';
+  String get fastEditTitle => 'ویرایش روزه';
 
   @override
-  String get fastStartRow => 'Start';
+  String get fastStartRow => 'شروع';
 
   @override
-  String get fastEndRow => 'End';
+  String get fastEndRow => 'پایان';
 
   @override
-  String get fastEndedAt => 'When did you end it?';
+  String get fastEndedAt => 'چه زمانی تمامش کردی؟';
 
   @override
   String fastLasted(String time) {
-    return 'Lasted $time';
+    return '$time طول کشید';
   }
 
   @override
-  String get fastErrFuture => 'The end can\'t be later than now';
+  String get fastErrFuture => 'پایان نمی‌تواند بعد از الان باشد';
 
   @override
-  String get fastErrOrder => 'The end has to come after the start';
+  String get fastErrOrder => 'پایان باید بعد از شروع باشد';
 
   @override
-  String get fastErrShort => 'A fast lasts at least 10 minutes';
+  String get fastErrShort => 'هر روزه حداقل ۱۰ دقیقه است';
 
   @override
-  String get fastErrOverlap => 'It overlaps another fast';
+  String get fastErrOverlap => 'با روزهٔ دیگری هم‌پوشانی دارد';
 
   @override
-  String get fastSaved => 'Fast saved';
+  String get fastSaved => 'روزه ذخیره شد';
 
   @override
-  String get fastAdjust => 'Adjust';
+  String get fastAdjust => 'تنظیم';
 
   @override
   String get keepCounting => 'ادامهٔ شمارش';
@@ -8088,11 +8088,11 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get helpStreakQ => 'Why did my streak break?';
+  String get helpStreakQ => 'چرا استریکم شکست؟';
 
   @override
   String helpStreakA(String section, String row) {
-    return 'With a weekly plan, a planned day without a workout breaks it. Mark the day off with a long press on Home, or turn on Settings › $section › $row so only your weekly goal counts.';
+    return 'با برنامهٔ هفتگی، یک روز برنامه‌ریزی‌شده بدون تمرین استریک را می‌شکند. با نگه‌داشتن انگشت روی خانه آن روز را تعطیل کن، یا در تنظیمات › $section › $row گزینه‌ای را روشن کن تا فقط هدف هفتگی حساب شود.';
   }
 
   @override
@@ -8264,22 +8264,22 @@ class AppLocalizationsFa extends AppLocalizations {
   String get watchTip => 'بتا: هنوز روی همهٔ ساعت‌ها آزمایش نشده. اگر کار نکرد، در GitHub بگو.';
 
   @override
-  String get mineralsTracker => 'Iron and potassium';
+  String get mineralsTracker => 'آهن و پتاسیم';
 
   @override
-  String get ironLabel => 'Iron';
+  String get ironLabel => 'آهن';
 
   @override
-  String get potassiumLabel => 'Potassium';
+  String get potassiumLabel => 'پتاسیم';
 
   @override
   String mineralsCoverage(int known, int total) {
-    return '$known of $total foods today have iron and potassium';
+    return '$known از $total غذای امروز آهن و پتاسیم دارند';
   }
 
   @override
   String get mineralsHint =>
-      'Few foods in the list come with iron and potassium, so the total only counts the ones that do. Add them to your own foods or with the AI.';
+      'کمتر غذایی در فهرست آهن و پتاسیم دارد، پس جمع فقط همان‌ها را حساب می‌کند. آن‌ها را به غذاهای خودت اضافه کن یا با هوش مصنوعی پر کن.';
 
   @override
   String get qsRow => 'کاشی‌های تنظیمات سریع';
@@ -8498,17 +8498,17 @@ class AppLocalizationsFa extends AppLocalizations {
   String get breathDone => 'تمام';
 
   @override
-  String get mealAiNoData => 'The AI answered in words, with no data';
+  String get mealAiNoData => 'هوش مصنوعی با کلمه جواب داد، بدون داده';
 
   @override
   String get mealAiNoDataHint =>
-      'Paste the whole request again. Some assistants refuse when they can’t see the photo or the meal isn’t clear: describe it in one sentence.';
+      'کل درخواست را دوباره بچسبان. بعضی دستیارها وقتی عکس را نمی‌بینند یا وعده واضح نیست جواب نمی‌دهند: در یک جمله توصیفش کن.';
 
   @override
-  String get mealAiCutOff => 'The answer got cut off';
+  String get mealAiCutOff => 'جواب نصفه ماند';
 
   @override
-  String get mealAiCutOffHint => 'Ask it to send the rest, or to answer with fewer foods.';
+  String get mealAiCutOffHint => 'بخواه بقیه‌اش را بفرستد یا با غذای کمتری جواب دهد.';
 
   @override
   String get recoveryGoal => 'هدف';
@@ -8523,13 +8523,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get recoveryJustLog => 'ثبت بدون تایمر';
 
   @override
-  String get recoveryWhen => 'When';
+  String get recoveryWhen => 'چه‌وقت';
 
   @override
-  String get recoveryWhenHelp => 'When was the session?';
+  String get recoveryWhenHelp => 'جلسه چه زمانی بود؟';
 
   @override
-  String get recoveryErrFuture => 'That time hasn\'t come yet';
+  String get recoveryErrFuture => 'آن زمان هنوز نرسیده';
 
   @override
   String recoveryRoundOf(int n, int total) {
@@ -8775,70 +8775,70 @@ class AppLocalizationsFa extends AppLocalizations {
   String get routineGroupHint => 'گروه یک پوشه برای مرتب کردن برنامه‌هایت است. حرکات در برنامه می‌مانند.';
 
   @override
-  String get ramadanSuhoor => 'Suhoor';
+  String get ramadanSuhoor => 'سحری';
 
   @override
-  String get ramadanIftar => 'Iftar';
+  String get ramadanIftar => 'افطار';
 
   @override
-  String get ramadanMode => 'Ramadan mode';
+  String get ramadanMode => 'حالت رمضان';
 
   @override
   String get ramadanModeHint =>
-      'Fast from suhoor to iftar every day, count your fasts and the days to make up. Breakfast and dinner become Suhoor and Iftar.';
+      'هر روز از سحری تا افطار روزه بگیر، روزه‌ها و روزهای قضا را بشمار. صبحانه و شام می‌شوند سحری و افطار.';
 
   @override
-  String get ramadanTimesHint => 'Use your city\'s times and adjust them every few days.';
+  String get ramadanTimesHint => 'از زمان‌های شهر خودت استفاده کن و هر چند روز یک‌بار تنظیمشان کن.';
 
   @override
   String ramadanDay(int n) {
-    return 'Ramadan · day $n';
+    return 'رمضان · روز $n';
   }
 
   @override
-  String get ramadanUntilIftar => 'Until iftar';
+  String get ramadanUntilIftar => 'تا افطار';
 
   @override
-  String get ramadanEatWindow => 'You can eat';
+  String get ramadanEatWindow => 'می‌توانی بخوری';
 
   @override
   String ramadanIftarAt(String time) {
-    return 'Iftar at $time';
+    return 'افطار ساعت $time';
   }
 
   @override
   String ramadanSuhoorUntil(String time) {
-    return 'Suhoor until $time';
+    return 'سحری تا $time';
   }
 
   @override
-  String get ramadanSkippedToday => 'Not fasting today';
+  String get ramadanSkippedToday => 'امروز روزه نیستم';
 
   @override
-  String get ramadanSkippedHint => 'It counts as a day to make up';
+  String get ramadanSkippedHint => 'به‌عنوان یک روز قضا حساب می‌شود';
 
   @override
   String ramadanFasted(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n fasts', one: '1 fast');
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n روزه', one: '۱ روزه');
     return '$_temp0';
   }
 
   @override
   String ramadanOwed(int n) {
-    return '$n to make up';
+    return '$n روز قضا';
   }
 
   @override
-  String get ramadanSkip => 'Not fasting today';
+  String get ramadanSkip => 'امروز روزه نیستم';
 
   @override
-  String get ramadanSkipUndo => 'Fasting today';
+  String get ramadanSkipUndo => 'امروز روزه‌ام';
 
   @override
-  String get ramadanRestart => 'Start a new Ramadan';
+  String get ramadanRestart => 'رمضان تازه شروع کن';
 
   @override
-  String get ramadanRestartBody => 'Your fasts and days to make up go back to zero.';
+  String get ramadanRestartBody => 'روزه‌ها و روزهای قضای تو صفر می‌شود.';
 
   @override
   String get trendFullView => 'نمای کامل';
@@ -9018,306 +9018,307 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get suppProgressTitle => 'Supplement streak';
+  String get suppProgressTitle => 'استریک مکمل';
 
   @override
-  String get suppProgressAll => 'All supplements';
+  String get suppProgressAll => 'همهٔ مکمل‌ها';
 
   @override
-  String get suppStreakNow => 'Streak';
+  String get suppStreakNow => 'استریک';
 
   @override
-  String get suppStreakBest => 'Best streak';
+  String get suppStreakBest => 'بهترین استریک';
 
   @override
-  String get suppThisMonth => 'This month';
+  String get suppThisMonth => 'این ماه';
 
   @override
   String suppDaysN(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n days', one: '1 day');
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n روز', one: '۱ روز');
     return '$_temp0';
   }
 
   @override
-  String get suppLegendAll => 'All taken';
+  String get suppLegendAll => 'همه را خورده';
 
   @override
-  String get suppLegendSome => 'Some';
+  String get suppLegendSome => 'بعضی';
 
   @override
-  String get suppLegendNone => 'Missed';
+  String get suppLegendNone => 'نخورده';
 
   @override
-  String get suppEachOne => 'Each one, last 30 days';
+  String get suppEachOne => 'هر کدام، ۳۰ روز اخیر';
 
   @override
-  String get suppSince => 'Taking it since';
+  String get suppSince => 'از این تاریخ مصرف می‌کنی';
 
   @override
-  String get suppTotalTakes => 'Times taken';
+  String get suppTotalTakes => 'دفعات مصرف';
 
   @override
-  String get suppLast30 => 'Last 30 days';
+  String get suppLast30 => '۳۰ روز اخیر';
 
   @override
-  String get suppNotDueYet => 'Nothing due yet';
+  String get suppNotDueYet => 'هنوز چیزی موعدش نرسیده';
 
   @override
-  String get scanRow => 'Scan a barcode';
+  String get scanRow => 'اسکن بارکد';
 
   @override
-  String get scanRowHint => 'With GymMane Scanner';
+  String get scanRowHint => 'با GymMane Scanner';
 
   @override
   String get scannerTitle => 'GymMane Scanner';
 
   @override
-  String get scannerKicker => 'Community app · not part of GymMane';
+  String get scannerKicker => 'اپ اجتماعی · جزئی از GymMane نیست';
 
   @override
-  String get scannerBody => 'Scan a barcode and it sends you the food, ready to check.';
+  String get scannerBody => 'بارکد را اسکن کن و غذا را برایت می‌فرستد، آمادهٔ بررسی.';
 
   @override
-  String get scannerBody2 => 'It looks products up online, so it lives in its own app.';
+  String get scannerBody2 => 'محصولات را آنلاین جست‌وجو می‌کند، پس در اپ جداگانه است.';
 
   @override
-  String get scannerGet => 'Get GymMane Scanner';
+  String get scannerGet => 'GymMane Scanner را بگیر';
 
   @override
-  String get routeDistanceCaps => 'DISTANCE';
+  String get routeDistanceCaps => 'مسافت';
 
   @override
-  String get routeSplits => 'Splits';
+  String get routeSplits => 'اسپلیت‌ها';
 
   @override
-  String get routePaceCaps => 'PACE';
+  String get routePaceCaps => 'پیس';
 
   @override
-  String get routeLabel => 'Route';
+  String get routeLabel => 'مسیر';
 
   @override
-  String get routeMoving => 'Moving time';
+  String get routeMoving => 'زمان حرکت';
 
   @override
-  String get routeClimb => 'Elevation gain';
+  String get routeClimb => 'صعود ارتفاع';
 
   @override
-  String get routeHeart => 'Avg heart rate';
+  String get routeHeart => 'میانگین ضربان';
 
   @override
-  String get routeSpeed => 'Avg speed';
+  String get routeSpeed => 'میانگین سرعت';
 
   @override
-  String get routeEnergy => 'Calories';
+  String get routeEnergy => 'کالری';
 
   @override
   String get routeBpm => 'bpm';
 
   @override
-  String get routeLook => 'Route style';
+  String get routeLook => 'سبک مسیر';
 
   @override
-  String get routeLookNormal => 'Normal';
+  String get routeLookNormal => 'عادی';
 
   @override
-  String get routeLook3d => '3D';
+  String get routeLook3d => 'سه‌بعدی';
 
   @override
   String get routeLookLed => 'LED';
 
   @override
-  String get routeLineColor => 'Line color';
+  String get routeLineColor => 'رنگ خط';
 
   @override
-  String get importRoute => 'Import a route';
+  String get importRoute => 'وارد کردن مسیر';
 
   @override
-  String get importRouteHint => 'GPX or FIT · Strava, Garmin, Komoot';
+  String get importRouteHint => 'GPX یا FIT · Strava، Garmin، Komoot';
 
   @override
-  String get routeNoneFound => 'No route in that file';
+  String get routeNoneFound => 'در آن فایل مسیری نبود';
 
   @override
-  String get routeAlreadyHere => 'Those routes were already here';
+  String get routeAlreadyHere => 'آن مسیرها از قبل اینجا بودند';
 
   @override
   String routesAdded(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
       locale: localeName,
-      other: '$n routes added',
-      one: 'Route added',
+      other: '$n مسیر اضافه شد',
+      one: '۱ مسیر اضافه شد',
     );
     return '$_temp0';
   }
 
   @override
-  String get routeAdd => 'Add the route';
+  String get routeAdd => 'مسیر را اضافه کن';
 
   @override
-  String get routeAddHint => 'GPX or FIT from your watch, Strava or Komoot';
+  String get routeAddHint => 'GPX یا FIT از ساعت، Strava یا Komoot';
 
   @override
-  String get useRuler => 'Use the ruler';
+  String get useRuler => 'از خط‌کش استفاده کن';
 
   @override
-  String get aiSetting => 'Features with AI';
+  String get aiSetting => 'ویژگی‌های هوش مصنوعی';
 
   @override
-  String get importPasteHintNoAi => 'Paste a routine here: one shared from GymMane, JSON or CSV.';
+  String get importPasteHintNoAi =>
+      'روتین را اینجا بچسبان: یکی که از GymMane به اشتراک گذاشته شده، JSON یا CSV.';
 
   @override
-  String get momentAddNote => 'Add a note';
+  String get momentAddNote => 'یادداشت اضافه کن';
 
   @override
-  String get momentNoteTitle => 'Photo note';
+  String get momentNoteTitle => 'یادداشت عکس';
 
   @override
-  String get momentNoteHint => 'Pump, lighting, time of day…';
+  String get momentNoteHint => 'پامپ، نور، ساعت روز…';
 
   @override
   String get saveChangesPickBody =>
-      'Pick the changes to keep. Next time you start the routine, it will have them.';
+      'تغییراتی که می‌خواهی بماند را انتخاب کن. دفعهٔ بعد که روتین را شروع کنی، همین‌ها را دارد.';
 
   @override
-  String get stretchStartNow => 'Start now';
+  String get stretchStartNow => 'همین حالا شروع کن';
 
   @override
-  String get stretchStartHint => 'A session with just this stretch, to log it';
+  String get stretchStartHint => 'جلسه‌ای فقط با همین کشش، برای ثبت آن';
 
   @override
-  String get stretchAddToSession => 'Add to the workout';
+  String get stretchAddToSession => 'به تمرین اضافه کن';
 
   @override
-  String get stretchAddHint => 'It goes into the workout you have open';
+  String get stretchAddHint => 'به تمرینی که باز داری می‌رود';
 
   @override
-  String get hevyPasteRow => 'Paste a workout from Hevy';
+  String get hevyPasteRow => 'چسباندن تمرین از Hevy';
 
   @override
   String get hevyPasteHint =>
-      'In Hevy, share the workout as text, copy it and paste it here. Exercises are matched to the library by name.';
+      'در Hevy تمرین را به‌صورت متن به اشتراک بگذار، کپی کن و اینجا بچسبان. حرکات با نام با کتابخانه تطبیق داده می‌شوند.';
 
   @override
-  String get hevyPasteNothing => 'No sets in this text yet.';
+  String get hevyPasteNothing => 'هنوز ستی در این متن نیست.';
 
   @override
-  String get hevyImport => 'Add to history';
+  String get hevyImport => 'به تاریخچه اضافه کن';
 
   @override
-  String get routesBeta => 'Routes';
+  String get routesBeta => 'مسیرها';
 
   @override
-  String get routesBetaHint => 'Runs, rides and hikes from GPX or FIT files';
+  String get routesBetaHint => 'دویدن، دوچرخه و پیاده‌روی از فایل GPX یا FIT';
 
   @override
   String get routesEmpty =>
-      'Import a run, ride or hike from Strava, Garmin, Komoot or your watch (GPX or FIT) and it shows up here with its map, splits and bests.';
+      'یک دویدن، دوچرخه یا پیاده‌روی از Strava، Garmin، Komoot یا ساعتت وارد کن (GPX یا FIT) تا اینجا با نقشه، اسپلیت‌ها و رکوردهایش بیاید.';
 
   @override
   String routesHomeDetail(int n, String distance) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n routes', one: '1 route');
-    return '$_temp0 this month · $distance';
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n مسیر', one: '۱ مسیر');
+    return '$_temp0 این ماه · $distance';
   }
 
   @override
-  String get routeBestsCaps => 'BESTS';
+  String get routeBestsCaps => 'رکوردها';
 
   @override
-  String get routeRecord => 'Record';
+  String get routeRecord => 'رکورد';
 
   @override
-  String get routeLongest => 'Longest';
+  String get routeLongest => 'طولانی‌ترین';
 
   @override
   String routeYourBest(String time) {
-    return 'Your best $time';
+    return 'بهترینت $time';
   }
 
   @override
-  String get widgetGlassSetting => 'See-through background';
+  String get widgetGlassSetting => 'پس‌زمینهٔ شفاف';
 
   @override
   String get widgetGlassHint =>
-      'Lets your wallpaper show behind the widgets. On Samsung with One UI 7 or later it shows blurred.';
+      'اجازه می‌دهد کاغذدیواری پشت ویجت‌ها دیده شود. روی سامسونگ با One UI 7 یا جدیدتر محو نمایش داده می‌شود.';
 
   @override
-  String get widgetOpacity => 'Opacity';
+  String get widgetOpacity => 'شفافیت';
 
   @override
-  String get saveToMyFoods => 'Save to My foods';
+  String get saveToMyFoods => 'ذخیره در غذاهای من';
 
   @override
-  String get savedToMyFoods => 'Saved to My foods';
+  String get savedToMyFoods => 'در غذاهای من ذخیره شد';
 
   @override
-  String get feelTitle => 'How did it go?';
+  String get feelTitle => 'چطور بود؟';
 
   @override
-  String get feelStars => 'Rating';
+  String get feelStars => 'امتیاز';
 
   @override
-  String get feelStrain => 'Effort';
+  String get feelStrain => 'سختی';
 
   @override
-  String get strainLevel1 => 'Easy';
+  String get strainLevel1 => 'آسان';
 
   @override
-  String get strainLevel2 => 'Comfortable';
+  String get strainLevel2 => 'راحت';
 
   @override
-  String get strainLevel3 => 'Hard';
+  String get strainLevel3 => 'سخت';
 
   @override
-  String get strainLevel4 => 'Very hard';
+  String get strainLevel4 => 'خیلی سخت';
 
   @override
-  String get strainLevel5 => 'All out';
+  String get strainLevel5 => 'نهایت تلاش';
 
   @override
-  String get stickerAdd => 'Add another';
+  String get stickerAdd => 'یکی دیگر اضافه کن';
 
   @override
-  String get inYourRoutines => 'In your routines';
+  String get inYourRoutines => 'در روتین‌هایت';
 
   @override
-  String get progEffortCap => 'Max effort';
+  String get progEffortCap => 'حداکثر شدت';
 
   @override
   String nextTough(String cap) {
-    return 'same weight: last time went past $cap';
+    return 'همان وزن: دفعهٔ قبل از $cap گذشتی';
   }
 
   @override
-  String get colorPickTitle => 'Your colour';
+  String get colorPickTitle => 'رنگ انتخابی‌ات';
 
   @override
-  String get colorPickUse => 'Use this colour';
+  String get colorPickUse => 'این رنگ را انتخاب کن';
 
   @override
-  String get tplCalisPush => '5-level bodyweight push progression from negatives to one-arm push-ups';
+  String get tplCalisPush => 'پیشرفت ۵ سطحی شنا با وزن بدن، از شنا منفی تا شنا یک‌دست';
 
   @override
-  String get tplCalisPull => 'Warm-up plus 5 levels from rows and hangs to strict pull-ups';
+  String get tplCalisPull => 'گرم‌کردن به‌علاوهٔ ۵ سطح، از زیربغل و آویزان تا بارفیکس صحیح';
 
   @override
-  String get tplCalisSquat => 'Warm-up plus 5 levels from deep squats to unassisted pistol squats';
+  String get tplCalisSquat => 'گرم‌کردن به‌علاوهٔ ۵ سطح، از اسکات عمیق تا اسکات تک‌پا بدون کمک';
 
   @override
   String progLevelReadyTitle(String nextLevel) {
-    return 'Ready for $nextLevel';
+    return 'آمادهٔ $nextLevel';
   }
 
   @override
   String progLevelReadyBody(String currentLevel) {
-    return 'You hit the target benchmarks in $currentLevel. Try moving up on your next session.';
+    return 'معیارهای سطح $currentLevel را زدی. در جلسهٔ بعد یک پله بالاتر برو.';
   }
 
   @override
   String progLevelMasteredTitle(String level) {
-    return '$level complete';
+    return '$level تمام شد';
   }
 
   @override
-  String get progLevelMasteredBody => 'Top-level targets met. Keep building clean reps or add resistance.';
+  String get progLevelMasteredBody => 'هدف‌های سطح آخر را زدی. ست‌های تمیز را ادامه بده یا مقاومت اضافه کن.';
 }
