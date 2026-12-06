@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
+import '../theme/app_theme.dart';
 import '../l10n/l10n.dart';
 import '../theme/app_colors.dart';
 import 'home_widget_views.dart';
@@ -92,7 +93,7 @@ class WidgetShowcase extends StatelessWidget {
           top: VesselWidgetGeometry.valueBaseline - VesselWidgetGeometry.valueSize - 2,
           child: Text(value,
               style: TextStyle(
-                  fontFamily: 'Nunito',
+                  fontFamily: AppTheme.sans,
                   fontSize: VesselWidgetGeometry.valueSize,
                   height: 1.1,
                   fontWeight: FontWeight.w800,

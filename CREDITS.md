@@ -42,3 +42,8 @@ are unchanged.
 
 Nunito, by the Nunito Project Authors, under the SIL Open Font License
 (`assets/fonts/Nunito-OFL.txt`).
+
+Vazirmatn, by Saber Rastikerdar and the Vazirmatn Project Authors
+(https://github.com/rastikerdar/vazirmatn), under the SIL Open Font License
+(`assets/fonts/Vazirmatn-OFL.txt`). It is the interface font for Persian,
+Arabic and Urdu, because Nunito has no Arabic glyphs.

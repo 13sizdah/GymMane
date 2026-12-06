@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
 import 'app_colors.dart';
 
 class AppTheme {
   AppTheme._();
 
-  static const String disp = 'Nunito';
-  static const String sans = 'Nunito';
-  static const String round = 'Nunito';
+  static const String latin = 'Nunito';
+  static const String persian = 'Vazirmatn';
+
+  static String get sans => isRtlLanguage ? persian : latin;
+  static String get disp => sans;
+  static String get round => sans;
 
   static ThemeData get dark => _build(Brightness.dark, GymColors.dark);
   static ThemeData get amoled => _build(Brightness.dark, GymColors.amoled);

@@ -13,6 +13,7 @@ import '../models/exercise.dart';
 import '../models/report_doc.dart';
 import '../models/workout.dart';
 import '../state/fit_state.dart';
+import '../theme/app_theme.dart';
 import '../widgets/exercise_art.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/ui_kit.dart';
@@ -127,7 +128,7 @@ class _PlanDoc {
 
   TextStyle _st(double size, {FontWeight weight = FontWeight.w600, Color color = _ink, double spacing = 0, double? height}) =>
       TextStyle(
-        fontFamily: 'Nunito',
+        fontFamily: AppTheme.sans,
         fontSize: size,
         fontWeight: weight,
         color: color,
