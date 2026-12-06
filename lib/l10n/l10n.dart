@@ -7,10 +7,12 @@ import 'package:intl/intl.dart';
 
 import 'app_localizations.dart';
 import 'catalog_es.dart';
+import 'catalog_fa.dart';
 import 'catalog_it.dart';
 import 'catalog_pt.dart';
 import 'catalog_vi.dart';
 import 'catalog_zh.dart';
+import 'jalali.dart';
 
 export 'app_localizations.dart';
 
@@ -36,8 +38,8 @@ String groupedInt(int n) {
   return (_grouped[locale] ??= NumberFormat.decimalPattern(locale)).format(n);
 }
 
-const Map<String, Map<String, String>> _catalogNames = {'es': kExerciseNameEs, 'it': kExerciseNameIt, 'pt': kExerciseNamePt, 'zh': kExerciseNameZh};
-const Map<String, Map<String, List<String>>> _catalogSteps = {'es': kExerciseStepsEs, 'it': kExerciseStepsIt, 'pt': kExerciseStepsPt, 'vi': kExerciseStepsVi, 'zh': kExerciseStepsZh};
+const Map<String, Map<String, String>> _catalogNames = {'es': kExerciseNameEs, 'fa': kExerciseNameFa, 'it': kExerciseNameIt, 'pt': kExerciseNamePt, 'zh': kExerciseNameZh};
+const Map<String, Map<String, List<String>>> _catalogSteps = {'es': kExerciseStepsEs, 'fa': kExerciseStepsFa, 'it': kExerciseStepsIt, 'pt': kExerciseStepsPt, 'vi': kExerciseStepsVi, 'zh': kExerciseStepsZh};
 
 String appLanguage = 'en';
 AppLocalizations t = lookupAppLocalizations(const Locale('en'));
@@ -299,30 +301,83 @@ extension GymL10n on AppLocalizations {
   String weekdayInitial(int w) =>
       _dates((l) => DateFormat('', l)).dateSymbols.NARROWWEEKDAYS[w % 7];
 
-  String monthInitial(int m) =>
-      _dates((l) => DateFormat('', l)).dateSymbols.NARROWMONTHS[m - 1];
+  String monthInitial(int m) => usesJalali
+      ? _monthLabel(m).substring(0, 1)
+      : _dates((l) => DateFormat('', l)).dateSymbols.NARROWMONTHS[m - 1];
 
-  String monthShort(int m) =>
-      _capitalize(_dates(DateFormat.MMM).format(DateTime(2024, m)).replaceAll('.', ''));
+  String monthShort(int m) => usesJalali
+      ? _monthLabel(m)
+      : _capitalize(_dates(DateFormat.MMM).format(DateTime(2024, m)).replaceAll('.', ''));
 
-  String monthInline(int m) => _dates(DateFormat.MMMM).format(DateTime(2024, m));
+  String monthInline(int m) =>
+      usesJalali ? _monthLabel(m) : _dates(DateFormat.MMMM).format(DateTime(2024, m));
 
-  String monthName(int m) =>
-      _capitalize(_dates(DateFormat.MMMM).format(DateTime(2024, m)));
+  String monthName(int m) => usesJalali
+      ? _monthLabel(m)
+      : _capitalize(_dates(DateFormat.MMMM).format(DateTime(2024, m)));
 
-  String monthYear(DateTime d) => _capitalize(_dates(DateFormat.yMMMM).format(d));
+  String monthYear(DateTime d) {
+    final j = _jalaliOf(d);
+    if (j == null) return _capitalize(_dates(DateFormat.yMMMM).format(d));
+    return '${j.monthName} ${_num(j.year)}';
+  }
 
-  String fullDate(DateTime d) => '${weekday(d.weekday)}, ${shortDateYear(d)}';
+  String fullDate(DateTime d) {
+    final separator = usesJalali ? '، ' : ', ';
+    return '${weekday(d.weekday)}$separator${shortDateYear(d)}';
+  }
 
-  String longDate(DateTime d) => '${weekday(d.weekday)}, ${shortDate(d)}';
+  String longDate(DateTime d) {
+    final separator = usesJalali ? '، ' : ', ';
+    return '${weekday(d.weekday)}$separator${shortDate(d)}';
+  }
 
-  String shortDate(DateTime d) => _dates(DateFormat.MMMd).format(d);
+  String shortDate(DateTime d) {
+    final j = _jalaliOf(d);
+    if (j == null) return _dates(DateFormat.MMMd).format(d);
+    return '${_num(j.day)} ${j.monthName}';
+  }
 
   String clockTime(DateTime d) => _dates(DateFormat.Hm).format(d);
 
-  String shortDateYear(DateTime d) => _dates(DateFormat.yMMMd).format(d);
+  String shortDateYear(DateTime d) {
+    final j = _jalaliOf(d);
+    if (j == null) return _dates(DateFormat.yMMMd).format(d);
+    return '${_num(j.day)} ${j.monthName} ${_num(j.year)}';
+  }
 
-  String shortMonthYear(DateTime d) => _dates(DateFormat.yMMM).format(d);
+  String shortMonthYear(DateTime d) {
+    final j = _jalaliOf(d);
+    if (j == null) return _dates(DateFormat.yMMM).format(d);
+    return '${j.monthName} ${_num(j.year)}';
+  }
+
+  bool get usesJalali => appLanguage == 'fa';
+
+  Jalali? _jalaliOf(DateTime d) {
+    if (!usesJalali) return null;
+    try {
+      return toJalali(d);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _monthLabel(int m) {
+    try {
+      return toJalali(DateTime(2024, m, 15)).monthName;
+    } catch (_) {
+      return _capitalize(_dates(DateFormat.MMMM).format(DateTime(2024, m)));
+    }
+  }
+
+  String _num(int n) => _persianDigits('$n');
+
+  int yearNumber(DateTime d) => _jalaliOf(d)?.year ?? d.year;
+
+  String yearText(DateTime d) => usesJalali ? _num(yearNumber(d)) : '${d.year}';
+
+  String monthOfYear(DateTime d) => _jalaliOf(d)?.monthName ?? monthName(d.month);
 
   String catalogName(String id, String fallback) => _catalogNames[appLanguage]?[id] ?? fallback;
 
@@ -331,3 +386,8 @@ extension GymL10n on AppLocalizations {
 }
 
 String _capitalize(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
+
+const String _faDigits = '۰۱۲۳۴۵۶۷۸۹';
+
+String _persianDigits(String s) => String.fromCharCodes(s.codeUnits
+    .map((c) => c >= 0x30 && c <= 0x39 ? _faDigits.codeUnitAt(c - 0x30) : c));

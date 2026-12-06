@@ -38,6 +38,14 @@ by Alex Mollard, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa
 by moving the arms and the machine parts of that same drawing; the body and the line weight
 are unchanged.
 
+## Solar Hijri calendar
+
+The Gregorian-to-Jalali conversion in `lib/l10n/jalali.dart` is a Dart port of
+the Borkowski algorithm, as published by
+[jalaali-js](https://github.com/jalaali/jalaali-js) (MIT, © Behrang Noruzi Niya
+and the jalaali contributors). It is used to show Persian dates in the Solar
+Hijri calendar.
+
 ## Fonts
 
 Nunito, by the Nunito Project Authors, under the SIL Open Font License

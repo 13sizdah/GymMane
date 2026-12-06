@@ -159,7 +159,7 @@ class _Month extends StatelessWidget {
       radius: 22,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(sentenceCase(t.monthName(ref.month)) + (ref.year == now.year ? '' : ' ${ref.year}'),
+        Text(sentenceCase(t.monthOfYear(ref)) + (t.yearNumber(ref) == t.yearNumber(now) ? '' : ' ${t.yearText(ref)}'),
             style: AppTheme.f(13, weight: FontWeight.w700, color: gc.textSecondary)),
         const SizedBox(height: 10),
         Row(children: [

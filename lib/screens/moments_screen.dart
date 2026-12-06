@@ -189,8 +189,8 @@ class _MomentsScreenState extends State<MomentsScreen> {
     final days = today.difference(day).inDays;
     if (days <= 0) return titleCase(t.today);
     if (days < 7) return titleCase(t.thisWeek);
-    if (d.year == now.year) return t.monthName(d.month);
-    return '${t.monthName(d.month)} ${d.year}';
+    if (t.yearNumber(d) == t.yearNumber(now)) return t.monthOfYear(d);
+    return '${t.monthOfYear(d)} ${t.yearText(d)}';
   }
 
   List<Widget> _byDate(GymColors gc, List<Moment> shots) {

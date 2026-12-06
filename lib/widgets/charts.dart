@@ -519,7 +519,7 @@ class Heatmap extends StatelessWidget {
           months.add(Positioned(
             left: side + col * (cell + gap),
             top: 0,
-            child: Text(year ? '${day.year}' : t.monthShort(month), style: year ? yearStyle : labelStyle),
+            child: Text(year ? t.yearText(day) : t.monthShort(month), style: year ? yearStyle : labelStyle),
           ));
         }
         lastMonth = month;
