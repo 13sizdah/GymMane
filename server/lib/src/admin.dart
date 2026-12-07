@@ -62,12 +62,15 @@ class Admin {
   static const _pageSize = 20;
 
   final List<DateTime> _fails = [];
+  AdminNotifications? _notifs;
   AdminUser? _me;
   AdminSession? _session;
   String? _token;
   Map<String, String> _query = const {};
   String _lang = 'en';
   String _path = '/admin';
+  String _theme = 'light';
+  bool _collapsed = false;
 
   Directory get _backupDir {
     final dir = Directory('${config.dataDir}/admin/backups');
@@ -82,6 +85,8 @@ class Admin {
     await admins.load();
     await sessions.load();
     await activity.load();
+    _notifs = AdminNotifications(File('${config.dataDir}/admin/notifications.json'));
+    await _notifs!.load();
     await _ensureBootstrap();
   }
 
@@ -154,6 +159,8 @@ class Admin {
     _lang = lang;
     _path = path;
     _query = req.uri.queryParameters;
+    _theme = _cookieValue(req, 'gymmane-admin-theme') == 'dark' ? 'dark' : 'light';
+    _collapsed = _cookieValue(req, 'gymmane-admin-nav') == 'collapsed';
     if (path == '/admin/login') {
       if (req.method == 'GET') return _html(res, _loginPage(lang, null));
       return _login(req, res, lang);
@@ -166,6 +173,18 @@ class Admin {
     }
     await sessions.touch(_session!);
     final q = req.uri.queryParameters;
+    if (path.startsWith('/admin/theme/') && req.method == 'GET') {
+      final value = path.substring('/admin/theme/'.length) == 'dark' ? 'dark' : 'light';
+      _pref(req, 'gymmane-admin-theme', value);
+      return _back(req, res);
+    }
+    if (path.startsWith('/admin/nav/') && req.method == 'GET') {
+      final value = path.substring('/admin/nav/'.length) == 'collapsed' ? 'collapsed' : 'open';
+      _pref(req, 'gymmane-admin-nav', value);
+      return _back(req, res);
+    }
+    if (path == '/admin/admins/me/password' && req.method == 'POST') return _selfPassword(req, res, lang);
+    if (path == '/admin/admins/me/logout-all' && req.method == 'POST') return _selfLogoutAll(req, res, lang);
     if (path == '/admin/logout') {
       await sessions.remove(_token!);
       _setCookie(req, '', 0);
@@ -174,6 +193,8 @@ class Admin {
       return;
     }
     if (path == '/admin' && req.method == 'GET') return _html(res, _dashboard(lang, q));
+    if (path == '/admin/notifications' && req.method == 'GET') return _html(res, _notificationsPage(lang));
+    if (path == '/admin/notifications/dismiss' && req.method == 'POST') return _dismissNotice(req, res, lang);
     if (path == '/admin/users' && req.method == 'GET') return _html(res, _usersPage(lang, q));
     if (path == '/admin/users/bulk' && req.method == 'POST') return _bulk(req, res, lang);
     final detail = RegExp(r'^/admin/users/([a-z0-9-]+)$').firstMatch(path);
@@ -388,6 +409,29 @@ class Admin {
     await users.remove(user);
   }
 
+  Future<void> _selfPassword(HttpRequest req, HttpResponse res, String lang) async {
+    final me = _me!;
+    final form = await _form(req);
+    if (!_csrfOk(form)) return _forbidden(res, lang, csrf: true);
+    if (!AdminStore.verify(form['current'] ?? '', me.salt, me.hash)) {
+      return _redirect(res, '/admin/admins', err: 'wrongCurrent');
+    }
+    final next = form['password'] ?? '';
+    if (next.length < 8) return _redirect(res, '/admin/admins', err: 'input');
+    await admins.setPassword(me, next);
+    await sessions.removeOthers(me.id, _token);
+    audit.add(admin: me.username, action: 'password change', ip: ipOf(req));
+    _redirect(res, '/admin/admins', ok: 'saved');
+  }
+
+  Future<void> _selfLogoutAll(HttpRequest req, HttpResponse res, String lang) async {
+    final form = await _form(req);
+    if (!_csrfOk(form)) return _forbidden(res, lang, csrf: true);
+    await sessions.removeOthers(_me!.id, _token);
+    audit.add(admin: _me!.username, action: 'logout other sessions', ip: ipOf(req));
+    _redirect(res, '/admin/admins', ok: 'done');
+  }
+
   Future<void> _adminAdd(HttpRequest req, HttpResponse res, String lang) async {
     if (!_owner || !multiAdmin) return _forbidden(res, lang);
     final form = await _form(req);
@@ -585,6 +629,92 @@ class Admin {
 
   // ---------------------------------------------------------------- pages
 
+  String _noticeKey() =>
+      sha256.convert(utf8.encode(settings.announcement.trim())).toString().substring(0, 16);
+
+  bool _announcementUnread() {
+    final text = settings.announcement.trim();
+    if (text.isEmpty) return false;
+    final me = _me;
+    if (me == null) return false;
+    return !(_notifs?.isRead(me.id, _noticeKey()) ?? false);
+  }
+
+  int _badgeCount() {
+    var count = users.all.where((u) => u.pending).length;
+    if (_announcementUnread()) count++;
+    if (settings.maintenance) count++;
+    return count;
+  }
+
+  String _announcementAlert(String lang) {
+    if (!_announcementUnread()) return '';
+    return '<div class="alert ok inline"><b>${_esc(_t(lang, 'announcement'))}:</b> '
+        '<span>${_esc(settings.announcement)}</span>'
+        '<a href="/admin/notifications" style="margin-inline-start:auto">${_esc(_t(lang, 'notifications'))}</a></div>';
+  }
+
+  String _notificationsPage(String lang) {
+    final s = _strings(lang);
+    final items = StringBuffer();
+    if (_announcementUnread()) {
+      items.write('''<div class="card">
+  <div class="card-head"><h3>${_esc(s['announcement']!)}</h3><span class="badge warn">${_esc(s['new']!)}</span></div>
+  <p style="margin:0 0 10px">${_esc(settings.announcement)}</p>
+  <form method="post" action="/admin/notifications/dismiss">
+    <input type="hidden" name="csrf" value="${_csrf()}">
+    <input type="hidden" name="key" value="${_noticeKey()}">
+    <button class="ghost">${_esc(s['markRead']!)}</button>
+  </form>
+</div>''');
+    }
+    final pending = users.all.where((u) => u.pending).length;
+    if (pending > 0) {
+      items.write('''<div class="card inline"><span class="kpi-ico amber" style="width:36px;height:36px">${_icon('clock')}</span>
+  <div><b>${_n(pending)} ${_esc(s['pendingItem']!)}</b><div class="muted" style="font-size:12px">${_esc(s['pendingHint']!)}</div></div>
+  <a class="btn ghost" style="margin-inline-start:auto" href="/admin/pending">${_esc(s['viewAll']!)}</a></div>''');
+    }
+    final failed = smsLog.sentToday(ok: false);
+    if (failed > 0) {
+      items.write('''<div class="card inline"><span class="kpi-ico" style="width:36px;height:36px;background:#FDECEC;color:#EF4444">${_icon('message')}</span>
+  <div><b>${_n(failed)} ${_esc(s['smsFailedItem']!)}</b><div class="muted" style="font-size:12px">${_esc(s['smsFailedToday']!)}</div></div>
+  <a class="btn ghost" style="margin-inline-start:auto" href="/admin/sms">${_esc(s['viewAll']!)}</a></div>''');
+    }
+    final last = _latestBackup();
+    final stale = last == null || DateTime.now().difference(last.lastModifiedSync()).inHours >= 24;
+    if (stale) {
+      items.write('''<div class="card inline"><span class="kpi-ico" style="width:36px;height:36px;background:#FFF6E6;color:#F59E0B">${_icon('database')}</span>
+  <div><b>${_esc(s['backupItem']!)}</b><div class="muted" style="font-size:12px">${last == null ? _esc(s['never']!) : _esc(s['hoursAgo']!.replaceAll('{n}', _n(DateTime.now().difference(last.lastModifiedSync()).inHours)))}</div></div>
+  <a class="btn ghost" style="margin-inline-start:auto" href="/admin/backups">${_esc(s['viewAll']!)}</a></div>''');
+    }
+    if (settings.maintenance) {
+      items.write('''<div class="card inline"><span class="kpi-ico" style="width:36px;height:36px;background:#FDECEC;color:#EF4444">${_icon('settings')}</span>
+  <div><b>${_esc(s['maintenanceItem']!)}</b></div>
+  <a class="btn ghost" style="margin-inline-start:auto" href="/admin/settings">${_esc(s['settings']!)}</a></div>''');
+    }
+    return _page(lang, '''
+<h2>${_esc(s['notifications']!)}</h2>
+${items.isEmpty ? '<div class="card empty">${_esc(s['noNotifications']!)}</div>' : items}
+''');
+  }
+
+  Future<void> _dismissNotice(HttpRequest req, HttpResponse res, String lang) async {
+    final form = await _form(req);
+    if (!_csrfOk(form)) return _forbidden(res, lang, csrf: true);
+    final key = (form['key'] ?? '').trim();
+    if (key.isEmpty) return _redirect(res, '/admin/notifications', err: 'missing');
+    await _notifs?.mark(_me!.id, key);
+    audit.add(admin: _me!.username, action: 'notice read', target: key, ip: ipOf(req));
+    _redirect(res, '/admin/notifications', ok: 'saved');
+  }
+
+  File? _latestBackup() {
+    final files = _backupDir.listSync().whereType<File>().where((f) => f.path.endsWith('.zip')).toList();
+    if (files.isEmpty) return null;
+    files.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
+    return files.first;
+  }
+
   String _dashboard(String lang, Map<String, String> q) {
     final s = _strings(lang);
     final list = users.all;
@@ -625,6 +755,7 @@ class Admin {
           '<span class="when">${_esc(ts.length > 16 ? ts.substring(0, 16) : ts)}</span></div>';
     }).join();
     return _page(lang, '''
+${_announcementAlert(lang)}
 <section class="banner">
   <div style="flex:1">
     <h2>${_esc(s['welcome']!)}</h2>
@@ -1016,12 +1147,8 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
   Future<void> housekeeping() async {
     await activity.flush();
     try {
-      final today = ActivityLog.dayOf(DateTime.now());
-      final hasToday = _backupDir
-          .listSync()
-          .whereType<File>()
-          .any((f) => ActivityLog.dayOf(f.statSync().modified) == today && f.path.endsWith('.zip'));
-      if (DateTime.now().hour >= 3 && !hasToday) {
+      final last = _latestBackup();
+      if (last == null || DateTime.now().difference(last.lastModifiedSync()).inHours >= 24) {
         await createBackup();
       }
     } catch (e) {
@@ -1063,6 +1190,34 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
       if (s.person?.name == slug) return s;
     }
     return null;
+  }
+
+  String? _cookieValue(HttpRequest req, String name) {
+    for (final line in req.headers[HttpHeaders.cookieHeader] ?? const <String>[]) {
+      for (final part in line.split(';')) {
+        final eq = part.indexOf('=');
+        if (eq < 0) continue;
+        if (part.substring(0, eq).trim() == name) return part.substring(eq + 1).trim();
+      }
+    }
+    return null;
+  }
+
+  void _pref(HttpRequest req, String name, String value) {
+    req.response.headers.add('set-cookie',
+        '$name=$value; Path=/admin; Max-Age=31536000; HttpOnly; SameSite=Lax'
+            '${req.requestedUri.scheme == 'https' ? '; Secure' : ''}');
+  }
+
+  void _back(HttpRequest req, HttpResponse res) {
+    final ref = req.headers.value('referer') ?? '';
+    final uri = Uri.tryParse(ref);
+    var target = '/admin';
+    if (uri != null && uri.path.startsWith('/admin') && !uri.path.startsWith('/admin/theme') && !uri.path.startsWith('/admin/nav')) {
+      target = uri.path;
+    }
+    res.statusCode = HttpStatus.seeOther;
+    res.headers.set(HttpHeaders.locationHeader, target);
   }
 
   Future<Map<String, String>> _form(HttpRequest req) async {
@@ -1223,6 +1378,26 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'unknown': 'عملیات ناشناخته.',
           'template': 'قالب باید {code} داشته باشد.',
           'advice': 'این پنل فقط با HTTPS استفاده شود.',
+          'theme': 'تغییر تم',
+          'collapse': 'جمع کردن منو',
+          'expand': 'باز کردن منو',
+          'account': 'حساب من',
+          'currentPassword': 'رمز فعلی',
+          'newPassword': 'رمز جدید (حداقل ۸ کاراکتر)',
+          'changePassword': 'تغییر رمز',
+          'logoutAll': 'خروج از نشست‌های دیگر',
+          'wrongCurrent': 'رمز فعلی درست نیست.',
+          'notifications': 'اعلان‌ها',
+          'new': 'جدید',
+          'markRead': 'خواندم',
+          'pendingItem': 'ثبت‌نام در انتظار تأیید',
+          'pendingHint': 'از صف تأیید بررسی کن',
+          'smsFailedItem': 'پیامک ناموفق امروز',
+          'backupItem': 'بکاپ تازه‌ای ساخته نشده',
+          'never': 'هنوز بکاپی نیست',
+          'hoursAgo': 'آخرین بکاپ {n} ساعت پیش',
+          'maintenanceItem': 'حالت تعمیر روشن است؛ اپ برای کاربران بسته است',
+          'noNotifications': 'اعلان جدیدی نداری.',
         }
       : const {
           'title': 'Gym+ admin',
@@ -1349,6 +1524,26 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'unknown': 'Unknown action.',
           'template': 'The template needs {code}.',
           'advice': 'Use this panel over HTTPS only.',
+          'theme': 'Toggle theme',
+          'collapse': 'Collapse the menu',
+          'expand': 'Expand the menu',
+          'account': 'My account',
+          'currentPassword': 'Current password',
+          'newPassword': 'New password (8+ characters)',
+          'changePassword': 'Change password',
+          'logoutAll': 'Sign out other sessions',
+          'wrongCurrent': 'The current password is not right.',
+          'notifications': 'Notifications',
+          'new': 'New',
+          'markRead': 'Mark as read',
+          'pendingItem': 'sign-ups waiting',
+          'pendingHint': 'Review the approval queue',
+          'smsFailedItem': 'failed texts today',
+          'backupItem': 'No fresh backup',
+          'never': 'No backup yet',
+          'hoursAgo': 'Last backup {n} hours ago',
+          'maintenanceItem': 'Maintenance mode is on; the app is closed',
+          'noNotifications': 'No new notifications.',
         };
 
   String _t(String lang, String key) => _strings(lang)[key] ?? key;
@@ -1459,6 +1654,22 @@ label input[type=checkbox]{width:16px;height:16px}
 .pager{display:flex;gap:8px;align-items:center;margin:14px 0}
 .pager a,.pager span{background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px 10px;font-size:12px}
 .empty{color:var(--muted);text-align:center;padding:18px;font-size:13px}
+.app.dark{--bg:#0E1117;--card:#161A22;--ink:#ECEEF4;--muted:#8C93A3;--line:#262B36;--accent-soft:#1A2740}
+.app.dark input[type=password],.app.dark input[type=text],.app.dark input[type=number],.app.dark select{background:#0F1319;color:var(--ink)}
+.app.dark .banner{background:linear-gradient(135deg,#172238,#1B1730);border-color:#26304A}
+.app.dark .banner p{color:#B7BFCE}
+.app.dark .chip{background:#1B202A;color:#C3C9D6}
+.app.dark .me,.app.dark th,.app.dark tbody tr:hover{background:#1A1F29}
+.app.dark .pager a,.app.dark .pager span{background:var(--card)}
+.nav-collapsed .sidebar{width:76px;padding:18px 8px}
+.nav-collapsed .brand div,.nav-collapsed .me div,.nav-collapsed .menu a>span:not(.badge),.nav-collapsed .menu-label,.nav-collapsed .side-foot span{display:none}
+.nav-collapsed .brand{justify-content:center;border:0}
+.nav-collapsed .me{justify-content:center;padding:6px;background:transparent;border:0}
+.nav-collapsed .menu a{justify-content:center;padding:11px}
+.nav-collapsed .menu a .badge{display:none}
+.nav-collapsed .main{margin-inline-start:76px}
+.desktop-only{display:grid}
+@media(max-width:860px){.desktop-only{display:none}.nav-collapsed .sidebar{width:auto}.nav-collapsed .main{margin:0}}
 ''';
 
   String _icon(String name) {
@@ -1473,6 +1684,9 @@ label input[type=checkbox]{width:16px;height:16px}
       'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
       'bell': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
       'logout': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+      'sun': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      'moon': '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+      'menu': '<path d="M3 6h18M3 12h18M3 18h18"/>',
     };
     final path = paths[name] ?? paths['grid']!;
     return '<svg viewBox="0 0 24 24" aria-hidden="true">$path</svg>';
@@ -1493,6 +1707,7 @@ label input[type=checkbox]{width:16px;height:16px}
     if (_path.startsWith('/admin/audit')) return s['audit']!;
     if (_path.startsWith('/admin/settings')) return s['settings']!;
     if (_path.startsWith('/admin/admins')) return s['admins']!;
+    if (_path.startsWith('/admin/notifications')) return s['notifications']!;
     return s['dashboard']!;
   }
 
@@ -1531,7 +1746,7 @@ label input[type=checkbox]{width:16px;height:16px}
 <style>$_css</style>
 </head>
 <body>
-<div class="app">
+<div class="app ${_theme == 'dark' ? 'dark' : ''} ${_collapsed ? 'nav-collapsed' : ''}">
 <aside class="sidebar">
   <div class="brand"><img src="/icons/Icon-192.png" alt=""><div><b>Gym+</b><small>${_esc(s['panel']!)}</small></div></div>
   <div class="me"><div class="avatar">${_esc((_me?.name ?? 'A').substring(0, 1))}</div><div><b>${_esc(_me?.name ?? '')}</b><small>${_esc(s['role_${_me?.role ?? 'owner'}'] ?? '')}</small></div></div>
@@ -1543,7 +1758,9 @@ label input[type=checkbox]{width:16px;height:16px}
     <div><div class="crumb">${_esc(s['panel']!)} › ${_esc(_titleFor(lang))}</div><h1>${_esc(_titleFor(lang))}</h1></div>
     <div class="top-actions">
       <a class="btn ghost" href="/">${_esc(s['viewSite']!)}</a>
-      <a class="icon-btn" href="/admin/pending" title="${_esc(s['pending']!)}">${_icon('bell')}${pendingCount > 0 ? '<span class="dot">${_n(pendingCount)}</span>' : ''}</a>
+      <a class="icon-btn" href="/admin/theme/${_theme == 'dark' ? 'light' : 'dark'}" title="${_esc(s['theme']!)}">${_icon(_theme == 'dark' ? 'sun' : 'moon')}</a>
+      <a class="icon-btn desktop-only" href="/admin/nav/${_collapsed ? 'open' : 'collapsed'}" title="${_esc(_collapsed ? s['expand']! : s['collapse']!)}">${_icon('menu')}</a>
+      <a class="icon-btn" href="/admin/notifications" title="${_esc(s['notifications']!)}">${_icon('bell')}${_badgeCount() > 0 ? '<span class="dot">${_n(_badgeCount())}</span>' : ''}</a>
     </div>
   </header>
   <main>$body</main>

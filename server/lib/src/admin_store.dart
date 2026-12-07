@@ -294,6 +294,12 @@ class AdminSessions {
     await save();
   }
 
+  Future<void> removeOthers(String adminId, String? keepToken) async {
+    final keep = keepToken == null ? null : _hash(keepToken);
+    sessions.removeWhere((key, s) => s.adminId == adminId && key != keep);
+    await save();
+  }
+
   Future<void> removeAdmin(String adminId) async {
     sessions.removeWhere((_, s) => s.adminId == adminId);
     await save();
@@ -443,6 +449,45 @@ class AuditLog {
       }
     } catch (_) {}
     return n;
+  }
+}
+
+class AdminNotifications {
+  AdminNotifications(this.file);
+
+  final File file;
+  final Map<String, Set<String>> read = {};
+
+  Future<void> load() async {
+    read.clear();
+    if (!await file.exists()) return;
+    try {
+      final data = jsonDecode(await file.readAsString());
+      if (data is Map) {
+        data.forEach((admin, value) {
+          if (value is List) read[admin.toString()] = value.map((e) => e.toString()).toSet();
+        });
+      }
+    } catch (_) {}
+  }
+
+  Future<void> save() async {
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(jsonEncode({for (final e in read.entries) e.key: e.value.toList()}), flush: true);
+    await tmp.rename(file.path);
+  }
+
+  bool isRead(String adminId, String key) => read[adminId]?.contains(key) ?? false;
+
+  Future<void> mark(String adminId, String key) async {
+    (read[adminId] ??= {}).add(key);
+    await save();
+  }
+
+  Future<void> markAll(String adminId, Iterable<String> keys) async {
+    (read[adminId] ??= {}).addAll(keys);
+    await save();
   }
 }
 

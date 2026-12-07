@@ -291,6 +291,34 @@ void main() {
     expect(page, contains('داشبورد'));
   });
 
+  test('an announcement shows as a notification and can be read', () async {
+    final admin = await login();
+    await saveSettings(admin, {'announcement': 'تعطیلات نوروز'});
+
+    final (_, dash, _) = await call('GET', '/admin',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    expect(dash, contains('تعطیلات نوروز'));
+    expect(dash, contains('اعلان‌ها'));
+
+    final (status, page, _) = await call('GET', '/admin/notifications',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    expect(status, 200);
+    expect(page, contains('تعطیلات نوروز'));
+    final key = RegExp(r'name="key" value="([^"]+)"').firstMatch(page)!.group(1)!;
+
+    final (read, _, _) = await call('POST', '/admin/notifications/dismiss',
+        body: Uri(queryParameters: {'csrf': csrfOf(page), 'key': key}).query,
+        headers: {'cookie': admin});
+    expect(read, 303);
+
+    final (_, after, _) = await call('GET', '/admin/notifications',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    expect(after, isNot(contains('تعطیلات نوروز')));
+    final (_, dash2, _) = await call('GET', '/admin',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    expect(dash2, isNot(contains('تعطیلات نوروز')));
+  });
+
   test('backup restore validates the confirmation and the file', () async {
     final admin = await login();
     final (_, page, _) = await call('GET', '/admin/backups', headers: {'cookie': admin});

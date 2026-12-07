@@ -22,6 +22,7 @@ import '../widgets/recovery_art.dart';
 import 'routes_screen.dart';
 import '../widgets/routine_folder.dart';
 import '../widgets/scroll_away.dart';
+import '../widgets/server_notice.dart';
 import '../widgets/steps_card.dart';
 import '../widgets/svg_icon.dart';
 import '../widgets/ui_kit.dart';
@@ -50,6 +51,7 @@ class HomeScreen extends StatelessWidget {
         children: riseAll([
             _topBar(gc),
             const SizedBox(height: 20),
+            const ServerNotice(),
             if (fit.showFocus || fit.todayRoutine?.exerciseIds.isNotEmpty == true) ...[
               ScrollAway(radius: 26, child: _hero(context, gc)),
               const SizedBox(height: 14),
@@ -117,6 +119,7 @@ class HomeScreen extends StatelessWidget {
           children: [
             Rise(index: 0, child: _topBar(gc)),
             const SizedBox(height: 26),
+            const ServerNotice(bottom: 22),
             CardFlow(minColumn: 340, gap: 22, children: [
               for (var i = 0; i < risen.length; i++) wraps[i](risen[i]),
             ]),
