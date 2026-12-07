@@ -66,6 +66,8 @@ class Admin {
   AdminSession? _session;
   String? _token;
   Map<String, String> _query = const {};
+  String _lang = 'en';
+  String _path = '/admin';
 
   Directory get _backupDir {
     final dir = Directory('${config.dataDir}/admin/backups');
@@ -149,6 +151,8 @@ class Admin {
       ..set('x-content-type-options', 'nosniff')
       ..set('x-robots-tag', 'noindex');
     final lang = langOf(req);
+    _lang = lang;
+    _path = path;
     _query = req.uri.queryParameters;
     if (path == '/admin/login') {
       if (req.method == 'GET') return _html(res, _loginPage(lang, null));
@@ -590,12 +594,10 @@ class Admin {
     for (var i = 0; i < 7; i++) {
       active7.addAll(activity.usersByDay[ActivityLog.dayOf(DateTime.now().subtract(Duration(days: i)))] ?? const {});
     }
-    final days = <DateTime>[];
     final signups = <int>[];
     final actives = <int>[];
     for (var i = 29; i >= 0; i--) {
       final d = DateTime.now().subtract(Duration(days: i));
-      days.add(d);
       signups.add(list.where((u) => ActivityLog.dayOf(u.createdAt) == ActivityLog.dayOf(d)).length);
       actives.add(activity.activeOn(d));
     }
@@ -604,48 +606,74 @@ class Admin {
     final sent = smsLog.sentToday();
     final maxSign = signups.fold<int>(1, (a, b) => a > b ? a : b);
     final maxActive = actives.fold<int>(1, (a, b) => a > b ? a : b);
+    final bars = signups.map((v) {
+      final h = maxSign == 0 ? 0.0 : v / maxSign * 100;
+      return '<span style="height:${h.clamp(0, 100).toStringAsFixed(1)}%"></span>';
+    }).join();
+    final points = <String>[];
+    for (var i = 0; i < actives.length; i++) {
+      final x = i / (actives.length - 1) * 100;
+      final y = 100 - (maxActive == 0 ? 0 : actives[i] / maxActive * 100);
+      points.add('${x.toStringAsFixed(1)},${y.toStringAsFixed(1)}');
+    }
+    final recent = audit.tail(6);
+    final rows = recent.map((m) {
+      final ts = (m['ts']?.toString() ?? '').replaceAll('T', ' ');
+      return '<div class="row"><span class="who">${_esc(m['admin']?.toString() ?? '')}</span>'
+          '<span class="muted">${_esc(m['action']?.toString() ?? '')}</span>'
+          '<span class="muted">${_esc(m['target']?.toString() ?? '')}</span>'
+          '<span class="when">${_esc(ts.length > 16 ? ts.substring(0, 16) : ts)}</span></div>';
+    }).join();
     return _page(lang, '''
-<div class="grid">
-  <div class="card stat"><span class="muted">${_esc(s['version']!)}</span><b>$version</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['uptime']!)}</span><b>${uptime.inDays}d ${uptime.inHours.remainder(24)}h</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['users']!)}</span><b>${list.length}</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['active7']!)}</span><b>${active7.length}</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['pending']!)}</span><b>$pending</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['disabledCount']!)}</span><b>$disabled</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['disk']!)}</span><b>${_size(_dirSize(config.dataDir))}</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['smsToday']!)}</span><b>$sent</b></div>
+<section class="banner">
+  <div style="flex:1">
+    <h2>${_esc(s['welcome']!)}</h2>
+    <p>${_esc(s['welcomeText']!)}</p>
+    <div class="chips">
+      <span class="chip">${_esc(s['usersTotal']!)}: ${_n(list.length)}</span>
+      <span class="chip">${_esc(s['active7']!)}: ${_n(active7.length)}</span>
+      <span class="chip">${_esc(s['pending']!)}: ${_n(pending)}</span>
+      <span class="chip">${_esc(s['disabledCount']!)}: ${_n(disabled)}</span>
+      <span class="chip">${_esc(s['smsToday']!)}: ${_n(sent)}</span>
+      <span class="chip">${_esc(s['version']!)}: $version</span>
+    </div>
+  </div>
+  <img class="art" src="/icons/Icon-192.png" alt="">
+</section>
+<div class="kpis">
+  <div class="kpi"><div class="kpi-ico">${_icon('users')}</div><div><small>${_esc(s['usersTotal']!)}</small><b>${_n(list.length)}</b></div></div>
+  <div class="kpi"><div class="kpi-ico green">${_icon('grid')}</div><div><small>${_esc(s['active7']!)}</small><b>${_n(active7.length)}</b></div></div>
+  <div class="kpi"><div class="kpi-ico amber">${_icon('clock')}</div><div><small>${_esc(s['pending']!)}</small><b>${_n(pending)}</b></div></div>
+  <div class="kpi"><div class="kpi-ico">${_icon('message')}</div><div><small>${_esc(s['smsToday']!)}</small><b>${_n(sent)}</b></div></div>
 </div>
-<h2>${_esc(s['signups30']!)} <span class="muted" style="font-size:12px">max $maxSign</span></h2>
-<div class="card">${_bars(signups, maxSign)}</div>
-<h2>${_esc(s['active30']!)} <span class="muted" style="font-size:12px">max $maxActive</span></h2>
-<div class="card">${_bars(actives, maxActive, color: '#8FA88C')}</div>
-${failed > 0 ? '<p class="bad">${_esc(s['smsFailed']!)}: $failed</p>' : ''}
-<h2>${_esc(s['quick']!)}</h2>
-<div class="card inline">
+<div class="charts">
+  <div class="card">
+    <div class="card-head"><h3>${_esc(s['signups30']!)}</h3><span class="muted">${_esc(s['max']!)} ${_n(maxSign)}</span></div>
+    <div class="chart-bars">$bars</div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>${_esc(s['active30']!)}</h3><span class="muted">${_esc(s['max']!)} ${_n(maxActive)}</span></div>
+    <svg class="spark" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <polyline points="${points.join(' ')}" fill="none" stroke="#22C55E" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    </svg>
+  </div>
+</div>
+<div class="charts three">
+  <div class="card"><small class="muted">${_esc(s['disk']!)}</small><b style="display:block;font-size:20px">${_size(_dirSize(config.dataDir))}</b></div>
+  <div class="card"><small class="muted">${_esc(s['uptime']!)}</small><b style="display:block;font-size:20px">${_n(uptime.inDays)}d ${_n(uptime.inHours.remainder(24))}h</b></div>
+  <div class="card"><small class="muted">${_esc(s['smsFailedToday']!)}</small><b style="display:block;font-size:20px;color:${failed > 0 ? '#EF4444' : 'inherit'}">${_n(failed)}</b></div>
+</div>
+<div class="card">
+  <div class="card-head"><h3>${_esc(s['recent']!)}</h3><a href="/admin/audit">${_esc(s['viewAll']!)}</a></div>
+  <div class="audit-list">${rows.isEmpty ? '<div class="empty">${_esc(s['noAudit']!)}</div>' : rows}</div>
+</div>
+<div class="card quick">
   <a class="btn ghost" href="/admin/users">${_esc(s['users']!)}</a>
   <a class="btn ghost" href="/admin/pending">${_esc(s['pending']!)}</a>
   <a class="btn ghost" href="/admin/sms">${_esc(s['sms']!)}</a>
   <a class="btn ghost" href="/admin/backups">${_esc(s['backups']!)}</a>
-  <a class="btn ghost" href="/admin/audit">${_esc(s['audit']!)}</a>
 </div>
-<h2>${_esc(s['audit']!)}</h2>
-${_auditTable(lang, audit.tail(8))}
 ''');
-  }
-
-  String _bars(List<int> values, int max, {String color = '#D9A184'}) {
-    const w = 720.0, h = 110.0;
-    final gap = 2.0;
-    final bw = (w - gap * (values.length - 1)) / values.length;
-    final bars = StringBuffer();
-    for (var i = 0; i < values.length; i++) {
-      final bh = max <= 0 ? 0.0 : (values[i] / max) * (h - 8);
-      final x = i * (bw + gap);
-      final y = h - bh;
-      bars.write('<rect x="${x.toStringAsFixed(1)}" y="${y.toStringAsFixed(1)}" width="${bw.toStringAsFixed(1)}" '
-          'height="${bh.toStringAsFixed(1)}" rx="2" fill="$color" opacity="${values[i] == 0 ? 0.15 : 0.9}"/>');
-    }
-    return '<svg viewBox="0 0 $w $h" style="width:100%;height:110px;display:block">$bars</svg>';
   }
 
   String _usersPage(String lang, Map<String, String> q) {
@@ -669,7 +697,7 @@ ${_auditTable(lang, audit.tail(8))}
     for (final u in list) {
       final space = _spaceFor(u.slug);
       final statusText = u.disabled ? s['disabled']! : (u.pending ? s['pending']! : s['active']!);
-      final color = u.disabled || u.pending ? 'class="bad"' : '';
+      final badgeClass = u.disabled ? 'off' : (u.pending ? 'warn' : 'ok');
       rows.write('''<tr>
 <td><input type="checkbox" name="slugs" value="${u.slug}" form="bulkform"></td>
 <td><a href="/admin/users/${u.slug}">${_esc(u.name)}</a></td>
@@ -677,7 +705,7 @@ ${_auditTable(lang, audit.tail(8))}
 <td class="muted">${_esc(u.slug)}</td>
 <td class="muted">${_esc(u.createdAt.toIso8601String().split('T').first)}<br>${_esc(u.lastLogin.toIso8601String().split('T').first)}</td>
 <td>${space == null ? '—' : _size(_dirSize(space.dataDir))}</td>
-<td $color>$statusText</td>
+<td><span class="badge $badgeClass">${_esc(statusText)}</span></td>
 </tr>''');
     }
     if (rows.isEmpty) rows.write('<tr><td colspan="7" class="muted">${_esc(s['noUsers']!)}</td></tr>');
@@ -760,7 +788,7 @@ ${_flash(lang)}
   <div class="card stat"><span class="muted">${_esc(s['phone']!)}</span><b style="font-size:16px">${_esc(u.phone)}</b></div>
   <div class="card stat"><span class="muted">${_esc(s['created']!)}</span><b style="font-size:15px">${_esc(u.createdAt.toIso8601String().split('T').first)}</b></div>
   <div class="card stat"><span class="muted">${_esc(s['last']!)}</span><b style="font-size:15px">${_esc(u.lastLogin.toIso8601String().split('T').first)}</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['status']!)}</span><b style="font-size:16px">${_esc(statusText)}</b></div>
+  <div class="card stat"><span class="muted">${_esc(s['status']!)}</span><b style="font-size:16px"><span class="badge ${u.disabled ? 'off' : (u.pending ? 'warn' : 'ok')}">${_esc(statusText)}</span></b></div>
   <div class="card stat"><span class="muted">${_esc(s['size']!)}</span><b>${_size(_dirSize(space.dataDir))}</b></div>
   <div class="card stat"><span class="muted">${_esc(s['sessions']!)}</span><b>$sessions</b></div>
   <div class="card stat"><span class="muted">${_esc(s['routines']!)}</span><b>$routines</b></div>
@@ -966,8 +994,8 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
   String _flash(String lang) {
     final ok = _query['ok'];
     final err = _query['err'];
-    if (ok != null) return '<p class="note">${_esc(_t(lang, ok))}</p>';
-    if (err != null) return '<p class="bad">${_esc(_t(lang, err))}</p>';
+    if (ok != null) return '<div class="alert ok">${_esc(_t(lang, ok))}</div>';
+    if (err != null) return '<div class="alert">${_esc(_t(lang, err))}</div>';
     return '';
   }
 
@@ -1072,6 +1100,19 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
   Map<String, String> _strings(String lang) => lang == 'fa'
       ? const {
           'title': 'مدیریت Gym+',
+          'panel': 'پنل مدیریت',
+          'mainMenu': 'منوی اصلی',
+          'tools': 'ابزارها',
+          'viewSite': 'مشاهدهٔ سایت',
+          'role_owner': 'مدیر کل',
+          'role_operator': 'اپراتور',
+          'role_viewer': 'بازدیدکننده',
+          'welcome': 'مدیر عزیز، خوش آمدی!',
+          'welcomeText': 'این نمای کلی سرور Gym+ است: کاربران، ثبت‌نام‌ها، پیامک و وضعیت سیستم.',
+          'usersTotal': 'کل کاربران',
+          'recent': 'آخرین فعالیت‌ها',
+          'viewAll': 'مشاهدهٔ همه',
+          'max': 'بیشترین',
           'signin': 'ورود مدیر',
           'username': 'نام کاربری',
           'password': 'رمز',
@@ -1185,6 +1226,19 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
         }
       : const {
           'title': 'Gym+ admin',
+          'panel': 'Admin panel',
+          'mainMenu': 'Main menu',
+          'tools': 'Tools',
+          'viewSite': 'Open the app',
+          'role_owner': 'Owner',
+          'role_operator': 'Operator',
+          'role_viewer': 'Viewer',
+          'welcome': 'Welcome back, admin!',
+          'welcomeText': 'An overview of the Gym+ server: users, sign-ups, SMS and system health.',
+          'usersTotal': 'Users',
+          'recent': 'Recent activity',
+          'viewAll': 'View all',
+          'max': 'max',
           'signin': 'Admin sign in',
           'username': 'Username',
           'password': 'Password',
@@ -1299,13 +1353,174 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
 
   String _t(String lang, String key) => _strings(lang)[key] ?? key;
 
+  static const _css = '''
+:root{--bg:#F5F6FA;--card:#FFFFFF;--ink:#1F2430;--muted:#8A90A0;--line:#EAECF2;--accent:#3B82F6;--accent-soft:#EAF1FF;--green:#22C55E;--red:#EF4444;--amber:#F59E0B}
+*{box-sizing:border-box}
+@font-face{font-family:"Vazirmatn";font-weight:400;font-display:swap;src:url("/assets/assets/fonts/Vazirmatn-Regular.ttf") format("truetype")}
+@font-face{font-family:"Vazirmatn";font-weight:600;font-display:swap;src:url("/assets/assets/fonts/Vazirmatn-SemiBold.ttf") format("truetype")}
+@font-face{font-family:"Vazirmatn";font-weight:800;font-display:swap;src:url("/assets/assets/fonts/Vazirmatn-Bold.ttf") format("truetype")}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.7 "Vazirmatn",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.app{display:flex;min-height:100vh}
+.sidebar{position:fixed;inset-inline-start:0;top:0;bottom:0;width:264px;background:var(--card);border-inline-end:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:18px;z-index:10;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 14px;border-bottom:1px solid var(--line)}
+.brand img{width:38px;height:38px;border-radius:11px}
+.brand b{font-size:17px;font-weight:800;display:block;line-height:1.2}
+.brand small{color:var(--muted);font-size:11px}
+.me{display:flex;align-items:center;gap:10px;background:#F8F9FC;border:1px solid var(--line);border-radius:14px;padding:10px}
+.me b{display:block;font-size:13px}
+.me small{color:var(--muted);font-size:11px}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:800;font-size:15px;flex:none}
+.menu{display:flex;flex-direction:column;gap:4px;flex:1}
+.menu-label{color:var(--muted);font-size:11px;margin:10px 10px 4px;letter-spacing:.3px}
+.menu a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px;color:#4A5060;font-weight:600;font-size:13px}
+.menu a:hover{background:#F5F7FB;text-decoration:none}
+.menu a.on{background:var(--accent-soft);color:var(--accent)}
+.menu a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menu a .badge{margin-inline-start:auto}
+.side-foot{border-top:1px solid var(--line);padding-top:10px}
+.side-foot a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;color:#6B7280;font-weight:600;font-size:13px}
+.side-foot a:hover{background:#F5F7FB;text-decoration:none}
+.side-foot svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.main{margin-inline-start:264px;flex:1;min-width:0}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;background:var(--card);border-bottom:1px solid var(--line);padding:14px 26px;position:sticky;top:0;z-index:5}
+.crumb{color:var(--muted);font-size:11.5px;margin-bottom:2px}
+.topbar h1{font-size:19px;margin:0;font-weight:800}
+.top-actions{display:flex;align-items:center;gap:10px}
+.icon-btn{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);display:grid;place-items:center;color:#5B6170;background:#fff;position:relative}
+.icon-btn:hover{background:#F5F7FB;text-decoration:none}
+.icon-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.icon-btn .dot{position:absolute;top:6px;inset-inline-end:6px;min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+main{padding:24px 26px 70px;max-width:1180px}
+h2{font-size:17px;margin:24px 0 12px;display:flex;gap:10px;align-items:baseline}
+h3{font-size:14px;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:12px 0;box-shadow:0 1px 2px rgba(20,25,40,.03)}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;align-items:center;gap:13px;box-shadow:0 1px 2px rgba(20,25,40,.03)}
+.kpi .kpi-ico{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.kpi .kpi-ico.green{background:#E9F9F0;color:var(--green)}
+.kpi .kpi-ico.amber{background:#FFF6E6;color:var(--amber)}
+.kpi svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.kpi small{color:var(--muted);font-size:12px;display:block}
+.kpi b{font-size:22px;font-weight:800;line-height:1.3}
+.stat b{display:block;font-size:21px;margin-top:4px}
+.muted{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:600;font-size:11.5px;background:#FAFBFD}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#FBFCFE}
+form{display:inline-flex;gap:8px;align-items:center;margin:0;flex-wrap:wrap}
+input[type=password],input[type=text],input[type=number],select{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px}
+input:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+button,.btn{height:38px;padding:0 14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{filter:brightness(.96);text-decoration:none}
+button.ghost,.btn.ghost{background:#F2F4F8;color:#4A5060}
+button.danger{background:var(--red);color:#fff}
+button:active{transform:scale(.98)}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:700;background:#F2F4F8;color:#5B6170}
+.badge.ok{background:#E9F9F0;color:#128A4A}
+.badge.warn{background:#FFF6E6;color:#9A6400}
+.badge.off{background:#FDECEC;color:#B42318}
+.bad{color:var(--red)}
+.note{color:#7A5B00;background:#FFF8E5;border:1px solid #F9E4A8;border-radius:10px;padding:9px 12px;font-size:12.5px;margin:8px 0}
+.alert{background:#FDECEC;color:#B42318;border:1px solid #F6C9C9;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.alert.ok{background:#E9F9F0;color:#128A4A;border-color:#BFEBD2}
+.inline{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+label{display:inline-flex;gap:6px;align-items:center;margin:4px 0 4px 12px;font-size:13px;color:#4A5060}
+label input[type=checkbox]{width:16px;height:16px}
+.banner{display:flex;align-items:center;gap:20px;background:linear-gradient(135deg,#EDF3FF,#FAF7FF);border:1px solid #E3EAFA;border-radius:18px;padding:22px;margin:4px 0 18px;position:relative;overflow:hidden}
+.banner h2{margin:0 0 6px;font-size:18px;display:block}
+.banner p{margin:0;color:#5B6478;font-size:13px;max-width:620px}
+.banner .art{width:96px;height:96px;border-radius:22px;flex:none;box-shadow:0 8px 22px rgba(59,130,246,.18)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px;font-size:11.5px;color:#4A5060;font-weight:600}
+.charts{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin:12px 0}
+.charts.three{grid-template-columns:repeat(3,1fr)}
+@media(max-width:900px){.charts,.charts.three{grid-template-columns:1fr}}
+@media(max-width:860px){
+  .sidebar{position:static;width:auto;inset-inline-start:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-inline-end:0;border-bottom:1px solid var(--line);padding:12px}
+  .brand{border:0;padding:0}.me{display:none}.menu{flex-direction:row;flex-wrap:wrap;flex:1}.menu-label{display:none}
+  .side-foot{border:0;padding:0}.main{margin-inline-start:0}
+  .topbar{padding:12px 16px}main{padding:16px}
+}
+.chart-bars{display:flex;align-items:flex-end;gap:2px;height:120px}
+.chart-bars span{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px;opacity:.85}
+.spark{width:100%;height:120px;display:block}
+.audit-list{display:flex;flex-direction:column}
+.audit-list .row{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.audit-list .row:last-child{border-bottom:0}
+.audit-list .who{font-weight:700}
+.audit-list .when{margin-inline-start:auto;color:var(--muted);font-size:11px}
+.quick{display:flex;flex-wrap:wrap;gap:8px}
+.pager{display:flex;gap:8px;align-items:center;margin:14px 0}
+.pager a,.pager span{background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px 10px;font-size:12px}
+.empty{color:var(--muted);text-align:center;padding:18px;font-size:13px}
+''';
+
+  String _icon(String name) {
+    final paths = {
+      'grid': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+      'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+      'clock': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      'message': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+      'database': '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+      'list': '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+      'settings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+      'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+      'bell': '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+      'logout': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+    };
+    final path = paths[name] ?? paths['grid']!;
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">$path</svg>';
+  }
+
+  String _navItem(String path, String label, String icon, {bool exact = false, int badge = 0}) {
+    final on = exact ? _path == path : (_path == path || _path.startsWith(path));
+    return '<a href="$path" class="${on ? 'on' : ''}">${_icon(icon)}<span>${_esc(label)}</span>'
+        '${badge > 0 ? '<span class="badge warn">${_n(badge)}</span>' : ''}</a>';
+  }
+
+  String _titleFor(String lang) {
+    final s = _strings(lang);
+    if (_path.startsWith('/admin/users')) return s['users']!;
+    if (_path.startsWith('/admin/pending')) return s['pending']!;
+    if (_path.startsWith('/admin/sms')) return s['sms']!;
+    if (_path.startsWith('/admin/backups')) return s['backups']!;
+    if (_path.startsWith('/admin/audit')) return s['audit']!;
+    if (_path.startsWith('/admin/settings')) return s['settings']!;
+    if (_path.startsWith('/admin/admins')) return s['admins']!;
+    return s['dashboard']!;
+  }
+
+  String _n(num value) {
+    final text = value.toString();
+    if (_lang != 'fa') return text;
+    const fa = '۰۱۲۳۴۵۶۷۸۹';
+    return text.split('').map((c) {
+      final code = c.codeUnitAt(0);
+      return code >= 48 && code <= 57 ? fa[code - 48] : c;
+    }).join();
+  }
+
   String _page(String lang, String body) {
     final s = _strings(lang);
     final rtl = lang == 'fa';
-    final q = <String>[];
-    if (_owner) {
-      q.add('<a href="/admin/admins">${_esc(s['admins']!)}</a>');
-    }
+    final pendingCount = users.all.where((u) => u.pending).length;
+    final menu = StringBuffer()
+      ..write('<div class="menu-label">${_esc(s['mainMenu']!)}</div>')
+      ..write(_navItem('/admin', s['dashboard']!, 'grid', exact: true))
+      ..write(_navItem('/admin/users', s['users']!, 'users'))
+      ..write(_navItem('/admin/pending', s['pending']!, 'clock', badge: pendingCount))
+      ..write(_navItem('/admin/sms', s['sms']!, 'message'))
+      ..write(_navItem('/admin/backups', s['backups']!, 'database'))
+      ..write('<div class="menu-label">${_esc(s['tools']!)}</div>')
+      ..write(_navItem('/admin/audit', s['audit']!, 'list'))
+      ..write(_navItem('/admin/settings', s['settings']!, 'settings'));
+    if (_owner) menu.write(_navItem('/admin/admins', s['admins']!, 'shield'));
     return '''<!DOCTYPE html>
 <html lang="$lang"${rtl ? ' dir="rtl"' : ''}>
 <head>
@@ -1313,53 +1528,27 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>${_esc(s['title']!)}</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#0A0A0A;color:#F2EEE9;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Nunito,sans-serif}
-header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 22px;border-bottom:1px solid #24211E}
-header h1{font-size:18px;margin:0;font-weight:800}
-header nav{display:flex;flex-wrap:wrap;gap:12px;margin-inline-start:auto;align-items:center;font-size:14px}
-a{color:#D9A184;text-decoration:none}
-a:hover{text-decoration:underline}
-main{max-width:1080px;margin:0 auto;padding:24px 18px 70px}
-h2{font-size:16px;margin:26px 0 10px;display:flex;gap:10px;align-items:baseline}
-h3{font-size:14px;margin:0 0 8px}
-.card{background:#141312;border:1px solid #24211E;border-radius:16px;padding:16px;margin:10px 0}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
-.stat b{display:block;font-size:21px;margin-top:4px}
-.muted{color:#8C857F}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th,td{text-align:start;padding:9px 8px;border-bottom:1px solid #24211E;vertical-align:middle}
-th{color:#8C857F;font-weight:600;font-size:12px}
-tr:last-child td{border-bottom:0}
-form{display:inline-flex;gap:6px;align-items:center;margin:0;flex-wrap:wrap}
-input[type=password],input[type=text],input[type=number],select{height:38px;padding:0 11px;border-radius:10px;border:1px solid #33302C;background:#0F0E0D;color:#F2EEE9;font:inherit}
-button,.btn{height:34px;padding:0 13px;border:0;border-radius:9px;background:#F2EEE9;color:#0A0A0A;font:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center}
-button.ghost,.btn.ghost{background:#241F1C;color:#F2EEE9}
-button.danger{background:#3A1F1B;color:#FFB3A7}
-button:active{transform:scale(.98)}
-.bad{color:#FFB3A7}
-.note{color:#D9A184;font-size:13px}
-.inline{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-label{display:inline-flex;gap:6px;align-items:center;margin:4px 10px 4px 0}
-</style>
+<style>$_css</style>
 </head>
 <body>
-<header>
-  <h1>${_esc(s['title']!)}</h1>
-  <nav>
-    <a href="/admin">${_esc(s['dashboard']!)}</a>
-    <a href="/admin/users">${_esc(s['users']!)}</a>
-    <a href="/admin/pending">${_esc(s['pending']!)}</a>
-    <a href="/admin/sms">${_esc(s['sms']!)}</a>
-    <a href="/admin/backups">${_esc(s['backups']!)}</a>
-    <a href="/admin/audit">${_esc(s['audit']!)}</a>
-    <a href="/admin/settings">${_esc(s['settings']!)}</a>
-    ${q.join()}
-    <a href="/admin/logout">${_esc(s['logout']!)}</a>
-  </nav>
-</header>
-<main>$body</main>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><img src="/icons/Icon-192.png" alt=""><div><b>Gym+</b><small>${_esc(s['panel']!)}</small></div></div>
+  <div class="me"><div class="avatar">${_esc((_me?.name ?? 'A').substring(0, 1))}</div><div><b>${_esc(_me?.name ?? '')}</b><small>${_esc(s['role_${_me?.role ?? 'owner'}'] ?? '')}</small></div></div>
+  <nav class="menu">$menu</nav>
+  <div class="side-foot"><a href="/admin/logout">${_icon('logout')}<span>${_esc(s['logout']!)}</span></a></div>
+</aside>
+<div class="main">
+  <header class="topbar">
+    <div><div class="crumb">${_esc(s['panel']!)} › ${_esc(_titleFor(lang))}</div><h1>${_esc(_titleFor(lang))}</h1></div>
+    <div class="top-actions">
+      <a class="btn ghost" href="/">${_esc(s['viewSite']!)}</a>
+      <a class="icon-btn" href="/admin/pending" title="${_esc(s['pending']!)}">${_icon('bell')}${pendingCount > 0 ? '<span class="dot">${_n(pendingCount)}</span>' : ''}</a>
+    </div>
+  </header>
+  <main>$body</main>
+</div>
+</div>
 </body>
 </html>''';
   }
