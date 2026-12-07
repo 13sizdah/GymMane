@@ -82,6 +82,34 @@ class MelliPayamakSms implements SmsTransport {
     }
   }
 
+  Future<num?> credit() async {
+    if (config.dry) return null;
+    final base = config.endpoint.endsWith('/')
+        ? config.endpoint
+        : config.endpoint.substring(0, config.endpoint.lastIndexOf('/') + 1);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final req = await client.postUrl(Uri.parse('${base}GetCredit'));
+      req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
+      req.write(Uri(queryParameters: {'username': config.username, 'password': config.password}).query);
+      final res = await req.close().timeout(const Duration(seconds: 20));
+      final body = await utf8.decoder.bind(res).join();
+      if (res.statusCode != HttpStatus.ok) return null;
+      final direct = num.tryParse(body.trim());
+      if (direct != null) return direct;
+      final data = jsonDecode(body);
+      if (data is Map) {
+        final value = data['Value'] ?? data['Credit'] ?? data['value'];
+        if (value is num) return value;
+        if (value is String) return num.tryParse(value);
+      }
+    } catch (_) {
+    } finally {
+      client.close(force: true);
+    }
+    return null;
+  }
+
   static bool _isSuccess(String body) {
     final text = body.trim();
     final asNumber = int.tryParse(text);

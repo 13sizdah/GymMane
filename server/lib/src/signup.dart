@@ -15,6 +15,7 @@ class User {
     required this.createdAt,
     DateTime? lastLogin,
     this.disabled = false,
+    this.pending = false,
   }) : lastLogin = lastLogin ?? createdAt;
 
   final String phone;
@@ -24,6 +25,7 @@ class User {
   final DateTime createdAt;
   DateTime lastLogin;
   bool disabled;
+  bool pending;
 
   Map<String, dynamic> toJson() => {
         'phone': phone,
@@ -33,6 +35,7 @@ class User {
         'createdAt': createdAt.toIso8601String(),
         'lastLogin': lastLogin.toIso8601String(),
         'disabled': disabled,
+        'pending': pending,
       };
 
   static User? fromJson(Object? raw) {
@@ -53,6 +56,7 @@ class User {
       createdAt: created,
       lastLogin: last,
       disabled: raw['disabled'] == true,
+      pending: raw['pending'] == true,
     );
   }
 }
@@ -113,6 +117,11 @@ class UserStore {
     taken.add(slug);
     await save();
     return user;
+  }
+
+  Future<void> setPending(User user, bool pending) async {
+    user.pending = pending;
+    await save();
   }
 
   Future<void> setDisabled(User user, bool disabled) async {
@@ -180,6 +189,7 @@ class SignupError {
   static const attempts = SignupError._('attempts');
   static const closed = SignupError._('closed');
   static const disabled = SignupError._('disabled');
+  static const pending = SignupError._('pending');
 }
 
 class RequestResult {
@@ -219,7 +229,7 @@ class SignupService {
 
   final UserStore users;
   final SmsTransport sms;
-  final int maxUsers;
+  int maxUsers;
   final DateTime Function() clock;
 
   static const codeTtl = Duration(minutes: 2);
@@ -259,6 +269,7 @@ class SignupService {
     final phone = normalizePhone(rawPhone);
     if (phone == null) return const VerifyResult.fail(SignupError.phone);
     if (users.byPhone[phone]?.disabled ?? false) return const VerifyResult.fail(SignupError.disabled);
+    if (users.byPhone[phone]?.pending ?? false) return const VerifyResult.fail(SignupError.pending);
     final code = _normalizeDigits(rawCode).trim();
     final otp = _otps[phone];
     if (otp == null) return const VerifyResult.fail(SignupError.code);

@@ -45,6 +45,7 @@ class Config {
     this.people = const [],
     this.signup = false,
     this.adminPassword,
+    this.adminMulti = false,
     this.sms,
     this.smsTemplate = defaultSmsTemplate,
     this.maxUsers = 50,
@@ -60,6 +61,7 @@ class Config {
   final List<Person> people;
   final bool signup;
   final String? adminPassword;
+  final bool adminMulti;
   final SmsConfig? sms;
   final String smsTemplate;
   final int maxUsers;
@@ -105,6 +107,7 @@ class Config {
       people: parsePeople(read('GYMMANE_PEOPLE')),
       signup: signup,
       adminPassword: read('GYMMANE_ADMIN_PASSWORD'),
+      adminMulti: _flag(read('GYMMANE_ADMIN_MULTI')),
       sms: sms,
       smsTemplate: read('GYMMANE_SMS_TEXT') ?? defaultSmsTemplate,
       maxUsers: int.tryParse(read('GYMMANE_SIGNUP_MAX') ?? '') ?? 50,

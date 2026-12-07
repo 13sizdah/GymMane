@@ -120,6 +120,14 @@ const _strings = {
     'attempts': 'Too many tries. Ask for a new code.',
     'closed': 'Sign up is closed right now.',
     'disabled': 'This account is disabled.',
+    'pendingError': 'Your sign-up is waiting for the admin to approve it.',
+    'inviteWrong': 'That invite code is not right.',
+    'prefixWrong': 'This phone number cannot sign up.',
+    'invitePlaceholder': 'Invite code',
+    'pendingTitle': 'Waiting for approval',
+    'pendingHint': 'Your account was created. The admin will approve it soon.',
+    'maintenanceTitle': 'Back in a moment',
+    'maintenanceHint': 'Gym+ is being updated. Try again shortly.',
     'wrongWait': 'Too many tries. Wait a few minutes and try again.',
     'wrongPassword': "That password isn't right.",
   },
@@ -152,6 +160,14 @@ const _strings = {
     'attempts': 'تلاش زیاد؛ کد تازه بگیر.',
     'closed': 'ثبت‌نام فعلاً بسته است.',
     'disabled': 'این حساب غیرفعال شده است.',
+    'pendingError': 'ثبت‌نامت در انتظار تأیید مدیر است.',
+    'inviteWrong': 'کد دعوت درست نیست.',
+    'prefixWrong': 'این شماره اجازهٔ ثبت‌نام ندارد.',
+    'invitePlaceholder': 'کد دعوت',
+    'pendingTitle': 'در انتظار تأیید',
+    'pendingHint': 'حسابت ساخته شد. مدیر به‌زودی تأییدش می‌کند.',
+    'maintenanceTitle': 'چند لحظه صبر کن',
+    'maintenanceHint': 'Gym+ در حال به‌روزرسانی است. کمی بعد دوباره سر بزن.',
     'wrongWait': 'تلاش زیاد. چند دقیقه صبر کن و دوباره امتحان کن.',
     'wrongPassword': 'رمز درست نیست.',
   },
@@ -170,12 +186,18 @@ String signupErrorText(String lang, String id) {
     'expired' => 'expired',
     'attempts' => 'attempts',
     'disabled' => 'disabled',
+    'pending' => 'pendingError',
+    'invite' => 'inviteWrong',
+    'prefix' => 'prefixWrong',
     _ => 'closed',
   };
   return s[key]!;
 }
 
-String pickerPage(List<Person> people, {bool signup = false, String lang = 'en'}) {
+String announcementBanner(String text) =>
+    text.trim().isEmpty ? '' : '<p class="note">${_esc(text)}</p>';
+
+String pickerPage(List<Person> people, {bool signup = false, String lang = 'en', String announcement = ''}) {
   final s = _stringsFor(lang);
   final rows = StringBuffer();
   for (final p in people) {
@@ -195,7 +217,7 @@ String pickerPage(List<Person> people, {bool signup = false, String lang = 'en'}
       ? "say('t', \"Who's training?\", '¿Quién entrena?');\nsay('s', 'Each person has their own data.', 'Cada persona tiene sus propios datos.');"
       : '';
   return _page(
-    '<h1 id="t">${_esc(s['who']!)}</h1>\n<p id="s">${_esc(s['whoHint']!)}</p>\n<nav>$rows</nav>',
+    '${announcementBanner(announcement)}<h1 id="t">${_esc(s['who']!)}</h1>\n<p id="s">${_esc(s['whoHint']!)}</p>\n<nav>$rows</nav>',
     script,
     lang: lang,
   );
@@ -210,6 +232,7 @@ String loginPage({
   bool signup = false,
   String? phone,
   String lang = 'en',
+  String announcement = '',
 }) {
   final s = _stringsFor(lang);
   final title = person == null ? 'Gym+' : _esc(person.display);
@@ -230,7 +253,7 @@ String loginPage({
           "say('b', 'Not you?', '¿No eres tú?');"
       : '';
   return _page(
-    '<h1>$title</h1>\n<p id="s">${_esc(s['passwordHint']!)}</p>\n'
+    '${announcementBanner(announcement)}<h1>$title</h1>\n<p id="s">${_esc(s['passwordHint']!)}</p>\n'
         '<form method="post" action="$action"${wrong || wait ? ' class="bad"' : ''}${wait ? ' data-wait="1"' : ''}>'
         '<input class="hide" type="text" name="username" value="$user" autocomplete="username" tabindex="-1" aria-hidden="true">'
         '<input id="p" type="password" name="password" placeholder="${_esc(s['password']!)}" autocomplete="current-password" autofocus required>'
@@ -241,9 +264,19 @@ String loginPage({
   );
 }
 
-String signupPhonePage({required String lang, String? error, String? phone, String? name, bool closed = false}) {
+String signupPhonePage({
+  required String lang,
+  String? error,
+  String? phone,
+  String? name,
+  String? invite,
+  bool inviteRequired = false,
+  bool closed = false,
+  String announcement = '',
+}) {
   final s = _stringsFor(lang);
   final body = StringBuffer()
+    ..write(announcementBanner(announcement))
     ..write('<h1>${_esc(s['signupTitle']!)}</h1>\n<p>${_esc(s['signupHint']!)}</p>\n');
   if (closed) {
     body.write('<p class="note">${_esc(s['closed']!)}</p>');
@@ -253,6 +286,7 @@ String signupPhonePage({required String lang, String? error, String? phone, Stri
         'placeholder="${_esc(s['phonePlaceholder']!)}" inputmode="numeric" autocomplete="tel" autofocus required>'
         '<input id="n" type="text" name="name" value="${_esc(name ?? '')}" '
         'placeholder="${_esc(s['namePlaceholder']!)}" autocomplete="name" maxlength="40">'
+        '${inviteRequired ? '<input id="i" type="text" name="invite" value="${_esc(invite ?? '')}" placeholder="${_esc(s['invitePlaceholder']!)}" autocomplete="off">' : ''}'
         '<div class="err" role="alert">${_esc(error ?? '')}</div>'
         '<button type="submit">${_esc(s['sendCode']!)}</button></form>');
   }
@@ -300,3 +334,21 @@ String disabledPage({String lang = 'fa'}) => _page(
       '',
       lang: lang,
     );
+
+String pendingPage({String lang = 'fa'}) {
+  final s = _stringsFor(lang);
+  return _page(
+    '<h1>${_esc(s['pendingTitle']!)}</h1><p>${_esc(s['pendingHint']!)}</p>',
+    '',
+    lang: lang,
+  );
+}
+
+String maintenancePage({String lang = 'fa'}) {
+  final s = _stringsFor(lang);
+  return _page(
+    '<h1>${_esc(s['maintenanceTitle']!)}</h1><p>${_esc(s['maintenanceHint']!)}</p>',
+    '',
+    lang: lang,
+  );
+}

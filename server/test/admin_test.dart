@@ -182,10 +182,16 @@ void main() {
     expect(html, contains('ورود با کد پیامکی'));
   });
 
-  test('downloads a zip backup of one space', () async {
-    final (slug, _) = await signup('09123456789', 'دانیال');
+  test('creates and downloads a full zip backup', () async {
+    await signup('09123456789', 'دانیال');
     final cookie = await adminCookie();
-    final (status, bytes, headers) = await callBytes('/admin/users/$slug/backup', cookie: cookie);
+    final (_, page, _) = await call('GET', '/admin/backups', headers: {'cookie': cookie});
+    final (created, _, _) = await call('POST', '/admin/backups/create',
+        body: Uri(queryParameters: {'csrf': csrfOf(page)}).query, headers: {'cookie': cookie});
+    expect(created, 303);
+    final (_, list, _) = await call('GET', '/admin/backups', headers: {'cookie': cookie});
+    final name = RegExp(r'/admin/backups/([A-Za-z0-9._-]+\.zip)').firstMatch(list)!.group(1)!;
+    final (status, bytes, headers) = await callBytes('/admin/backups/$name', cookie: cookie);
     expect(status, 200);
     expect(headers.value('content-type'), contains('zip'));
     expect(bytes.length, greaterThan(2));
@@ -203,7 +209,8 @@ void main() {
 
     final (noConfirm, _, _) = await call('POST', '/admin/users/$slug/delete',
         body: Uri(queryParameters: {'csrf': csrf}).query, headers: {'cookie': cookie});
-    expect(noConfirm, 400);
+    expect(noConfirm, 303);
+    expect(dir.existsSync(), isTrue, reason: 'nothing is deleted without the tick');
 
     final (done, _, _) = await call('POST', '/admin/users/$slug/delete',
         body: Uri(queryParameters: {'csrf': csrf, 'confirm': '1'}).query, headers: {'cookie': cookie});
@@ -219,11 +226,11 @@ void main() {
     expect(openHtml, contains('ساخت فضای شخصی'));
 
     final cookie = await adminCookie();
-    final (_, dash, _) = await call('GET', '/admin', headers: {'cookie': cookie});
-    final csrf = csrfOf(dash);
-
-    final (off, _, _) = await call('POST', '/admin/signup',
-        body: Uri(queryParameters: {'csrf': csrf, 'on': '0'}).query, headers: {'cookie': cookie});
+    final (_, page, _) = await call('GET', '/admin/settings', headers: {'cookie': cookie});
+    final csrf = csrfOf(page);
+    final (off, _, _) = await call('POST', '/admin/settings',
+        body: Uri(queryParameters: {'csrf': csrf, 'signup': '0', 'maxUsers': '50', 'backupKeep': '7'}).query,
+        headers: {'cookie': cookie});
     expect(off, 303);
     final (closedStatus, closedHtml, _) =
         await call('GET', '/signup', headers: {'accept-language': 'fa'});
@@ -237,10 +244,11 @@ void main() {
     expect(restartHtml, isNot(contains('ساخت فضای شخصی')), reason: 'the switch survives a restart');
 
     final cookie2 = await adminCookie();
-    final (_, dash2, _) = await call('GET', '/admin', headers: {'cookie': cookie2});
-    final csrf2 = csrfOf(dash2);
-    final (on, _, _) = await call('POST', '/admin/signup',
-        body: Uri(queryParameters: {'csrf': csrf2, 'on': '1'}).query, headers: {'cookie': cookie2});
+    final (_, page2, _) = await call('GET', '/admin/settings', headers: {'cookie': cookie2});
+    final csrf2 = csrfOf(page2);
+    final (on, _, _) = await call('POST', '/admin/settings',
+        body: Uri(queryParameters: {'csrf': csrf2, 'signup': '1', 'maxUsers': '50', 'backupKeep': '7'}).query,
+        headers: {'cookie': cookie2});
     expect(on, 303);
     final (again, againHtml, _) =
         await call('GET', '/signup', headers: {'accept-language': 'fa'});
