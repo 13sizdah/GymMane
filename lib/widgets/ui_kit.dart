@@ -1064,7 +1064,8 @@ class SegToggle extends StatelessWidget {
                 child: AnimatedAlign(
                   duration: motion,
                   curve: Curves.easeOutCubic,
-                  alignment: Alignment(options.length < 2 ? 0 : -1 + 2 * picked / (options.length - 1), 0),
+                  alignment: AlignmentDirectional(
+                      options.length < 2 ? 0 : -1 + 2 * picked / (options.length - 1), 0),
                   child: FractionallySizedBox(
                     widthFactor: 1 / options.length,
                     heightFactor: 1,
