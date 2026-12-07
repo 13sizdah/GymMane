@@ -2609,7 +2609,7 @@ abstract class AppLocalizations {
   /// No description provided for @importHint.
   ///
   /// In en, this message translates to:
-  /// **'Choose a .zip (or older .json) backup exported from GymMane. This replaces your current data, media included.'**
+  /// **'Choose a .zip (or older .json) backup exported from Gym+. This replaces your current data, media included.'**
   String get importHint;
 
   /// No description provided for @import.
@@ -2681,7 +2681,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutGymmane.
   ///
   /// In en, this message translates to:
-  /// **'About GymMane'**
+  /// **'About Gym+'**
   String get aboutGymmane;
 
   /// No description provided for @yourProfile.
@@ -4109,7 +4109,7 @@ abstract class AppLocalizations {
   /// No description provided for @aiIntro.
   ///
   /// In en, this message translates to:
-  /// **'GymMane never talks to an AI. You take your exercise list out, you paste it into whatever assistant you already use, and you bring its answer back in. Nothing leaves the phone on its own.'**
+  /// **'Gym+ never talks to an AI. You take your exercise list out, you paste it into whatever assistant you already use, and you bring its answer back in. Nothing leaves the phone on its own.'**
   String get aiIntro;
 
   /// No description provided for @aiMissing.
@@ -4145,7 +4145,7 @@ abstract class AppLocalizations {
   /// No description provided for @awardFirstStepLine.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to GymMane. This one is on the house.'**
+  /// **'Welcome to Gym+. This one is on the house.'**
   String get awardFirstStepLine;
 
   /// No description provided for @awardFirstWorkoutName.
@@ -5219,7 +5219,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareMessage.
   ///
   /// In en, this message translates to:
-  /// **'{name}: open the file with GymMane to add it.'**
+  /// **'{name}: open the file with Gym+ to add it.'**
   String shareMessage(String name);
 
   /// No description provided for @importRoutines.
@@ -5231,7 +5231,7 @@ abstract class AppLocalizations {
   /// No description provided for @importPasteHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste a routine here: one shared from GymMane, an AI answer, JSON or CSV.'**
+  /// **'Paste a routine here: one shared from Gym+, an AI answer, JSON or CSV.'**
   String get importPasteHint;
 
   /// No description provided for @pasteAction.
@@ -5273,13 +5273,13 @@ abstract class AppLocalizations {
   /// No description provided for @nothingToImport.
   ///
   /// In en, this message translates to:
-  /// **'Nothing here GymMane can import'**
+  /// **'Nothing here Gym+ can import'**
   String get nothingToImport;
 
   /// No description provided for @aiStepCopy.
   ///
   /// In en, this message translates to:
-  /// **'Copy the request. It carries your exercise list and the format GymMane reads.'**
+  /// **'Copy the request. It carries your exercise list and the format Gym+ reads.'**
   String get aiStepCopy;
 
   /// No description provided for @aiStepAsk.
@@ -5579,7 +5579,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareIntroBody.
   ///
   /// In en, this message translates to:
-  /// **'Send it to your partner, a friend or your family. They get a small file that opens in GymMane and adds it in one tap, with its sets and weights.'**
+  /// **'Send it to your partner, a friend or your family. They get a small file that opens in Gym+ and adds it in one tap, with its sets and weights.'**
   String get shareIntroBody;
 
   /// No description provided for @removedFromRoutine.
@@ -5855,7 +5855,7 @@ abstract class AppLocalizations {
   /// No description provided for @stepsInfoLocal.
   ///
   /// In en, this message translates to:
-  /// **'Your steps stay on your phone. GymMane never connects to the internet.'**
+  /// **'Your steps stay on your phone. Gym+ never connects to the internet.'**
   String get stepsInfoLocal;
 
   /// No description provided for @stepsInfoOff.
@@ -6449,7 +6449,7 @@ abstract class AppLocalizations {
   /// No description provided for @appIconHint.
   ///
   /// In en, this message translates to:
-  /// **'How GymMane looks on your home screen'**
+  /// **'How Gym+ looks on your home screen'**
   String get appIconHint;
 
   /// No description provided for @appIconColors.
@@ -8579,7 +8579,7 @@ abstract class AppLocalizations {
   /// No description provided for @nutritionAboutWhat.
   ///
   /// In en, this message translates to:
-  /// **'A simple way to log meals, water, protein and supplements right next to your workouts. GymMane is a gym app first: Nutrition is here so you can keep everything in one place, not to replace a dedicated diet app.'**
+  /// **'A simple way to log meals, water, protein and supplements right next to your workouts. Gym+ is a gym app first: Nutrition is here so you can keep everything in one place, not to replace a dedicated diet app.'**
   String get nutritionAboutWhat;
 
   /// No description provided for @nutritionAboutScanTitle.
@@ -8603,7 +8603,7 @@ abstract class AppLocalizations {
   /// No description provided for @nutritionAboutLocal.
   ///
   /// In en, this message translates to:
-  /// **'More than 500 foods with photos come inside the app. You can add your own, change their photos and edit their values. It all stays on your phone, like the rest of GymMane.'**
+  /// **'More than 500 foods with photos come inside the app. You can add your own, change their photos and edit their values. It all stays on your phone, like the rest of Gym+.'**
   String get nutritionAboutLocal;
 
   /// No description provided for @nutritionAboutBetaTitle.
@@ -8711,7 +8711,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifSuppTap.
   ///
   /// In en, this message translates to:
-  /// **'Tick it off in GymMane once you\'ve taken it.'**
+  /// **'Tick it off in Gym+ once you\'ve taken it.'**
   String get notifSuppTap;
 
   /// No description provided for @suppNoneToday.
@@ -10337,7 +10337,7 @@ abstract class AppLocalizations {
   /// No description provided for @ladderHint.
   ///
   /// In en, this message translates to:
-  /// **'Order the steps from easiest to hardest. When you do 3 sets of 8 two sessions in a row (5 on slow ones), GymMane offers the next step.'**
+  /// **'Order the steps from easiest to hardest. When you do 3 sets of 8 two sessions in a row (5 on slow ones), Gym+ offers the next step.'**
   String get ladderHint;
 
   /// No description provided for @ladderBuiltIn.
@@ -12023,7 +12023,7 @@ abstract class AppLocalizations {
   /// No description provided for @supportThanksBody.
   ///
   /// In en, this message translates to:
-  /// **'GymMane is free and always will be, with no ads and nothing hidden.\n\nIf it helps you train, buying me a coffee makes my day ☕\nAnd if you can\'t, no worries: a star on GitHub does too ⭐'**
+  /// **'Gym+ is free and always will be, with no ads and nothing hidden.\n\nIf it helps you train, buying me a coffee makes my day ☕\nAnd if you can\'t, no worries: a star on GitHub does too ⭐'**
   String get supportThanksBody;
 
   /// No description provided for @perfSetting.
@@ -12035,7 +12035,7 @@ abstract class AppLocalizations {
   /// No description provided for @perfSheetHint.
   ///
   /// In en, this message translates to:
-  /// **'How much of your phone GymMane uses. You can change each part below.'**
+  /// **'How much of your phone Gym+ uses. You can change each part below.'**
   String get perfSheetHint;
 
   /// No description provided for @perfLite.
@@ -12881,7 +12881,7 @@ abstract class AppLocalizations {
   /// No description provided for @autoProgressHint.
   ///
   /// In en, this message translates to:
-  /// **'When you start a workout, GymMane fills in the next step for each exercise. With Add reps you add one rep per set up to 12, then the weight goes up and you start again at 8. You can still tune each exercise on its page.'**
+  /// **'When you start a workout, Gym+ fills in the next step for each exercise. With Add reps you add one rep per set up to 12, then the weight goes up and you start again at 8. You can still tune each exercise on its page.'**
   String get autoProgressHint;
 
   /// No description provided for @noteFolders.
@@ -13715,7 +13715,7 @@ abstract class AppLocalizations {
   /// No description provided for @gfxRestartTitle.
   ///
   /// In en, this message translates to:
-  /// **'Restart GymMane?'**
+  /// **'Restart Gym+?'**
   String get gfxRestartTitle;
 
   /// No description provided for @gfxRestartBody.
@@ -13877,7 +13877,7 @@ abstract class AppLocalizations {
   /// No description provided for @wearSyncHow.
   ///
   /// In en, this message translates to:
-  /// **'On your phone, turn on Settings › Wear OS watch and open GymMane on both.'**
+  /// **'On your phone, turn on Settings › Wear OS watch and open Gym+ on both.'**
   String get wearSyncHow;
 
   /// No description provided for @routinesOrder.
@@ -14531,7 +14531,7 @@ abstract class AppLocalizations {
   /// No description provided for @watchPoint1.
   ///
   /// In en, this message translates to:
-  /// **'Install GymMane on the watch'**
+  /// **'Install Gym+ on the watch'**
   String get watchPoint1;
 
   /// No description provided for @watchPoint1Body.
@@ -14543,7 +14543,7 @@ abstract class AppLocalizations {
   /// No description provided for @watchPoint2.
   ///
   /// In en, this message translates to:
-  /// **'Open GymMane on both'**
+  /// **'Open Gym+ on both'**
   String get watchPoint2;
 
   /// No description provided for @watchPoint2Body.
@@ -14597,7 +14597,7 @@ abstract class AppLocalizations {
   /// No description provided for @watchSearchingHint.
   ///
   /// In en, this message translates to:
-  /// **'Open GymMane on the watch if it isn\'t open yet.'**
+  /// **'Open Gym+ on the watch if it isn\'t open yet.'**
   String get watchSearchingHint;
 
   /// No description provided for @watchBluetoothOff.
@@ -14609,7 +14609,7 @@ abstract class AppLocalizations {
   /// No description provided for @watchNotFound.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t find the watch. Open GymMane on it and try again.'**
+  /// **'Couldn\'t find the watch. Open Gym+ on it and try again.'**
   String get watchNotFound;
 
   /// No description provided for @watchNever.
@@ -14741,7 +14741,7 @@ abstract class AppLocalizations {
   /// No description provided for @qsManual.
   ///
   /// In en, this message translates to:
-  /// **'Pull down Quick Settings, tap the pencil and drag the GymMane tile into yours.'**
+  /// **'Pull down Quick Settings, tap the pencil and drag the Gym+ tile into yours.'**
   String get qsManual;
 
   /// No description provided for @qsPassUse.
@@ -16097,7 +16097,7 @@ abstract class AppLocalizations {
   /// No description provided for @scannerKicker.
   ///
   /// In en, this message translates to:
-  /// **'Community app · not part of GymMane'**
+  /// **'Community app · not part of Gym+'**
   String get scannerKicker;
 
   /// No description provided for @scannerBody.
@@ -16265,7 +16265,7 @@ abstract class AppLocalizations {
   /// No description provided for @importPasteHintNoAi.
   ///
   /// In en, this message translates to:
-  /// **'Paste a routine here: one shared from GymMane, JSON or CSV.'**
+  /// **'Paste a routine here: one shared from Gym+, JSON or CSV.'**
   String get importPasteHintNoAi;
 
   /// No description provided for @momentAddNote.

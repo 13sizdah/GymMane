@@ -1409,7 +1409,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get importHint =>
-      'یک بکاپ .zip (یا .json قدیمی‌تر) خروجی‌گرفته از Gymo را انتخاب کن. این کار داده‌های فعلی‌ات را جایگزین می‌کند، با رسانه‌ها.';
+      'یک بکاپ .zip (یا .json قدیمی‌تر) خروجی‌گرفته از Gym+ را انتخاب کن. این کار داده‌های فعلی‌ات را جایگزین می‌کند، با رسانه‌ها.';
 
   @override
   String get import => 'وارد کردن';
@@ -1461,7 +1461,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get aboutGymmane => 'درباره Gymo';
+  String get aboutGymmane => 'درباره Gym+';
 
   @override
   String get yourProfile => 'پروفایل تو';
@@ -2224,7 +2224,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get aiIntro =>
-      'Gymo هرگز با AI حرف نمی‌زند. فهرست حرکاتت را بیرون می‌بری، در هر دستیار که داری پیست می‌کنی، و جوابش را برمی‌گردانی. چیزی خودبه‌خود از گوشی خارج نمی‌شود.';
+      'Gym+ هرگز با AI حرف نمی‌زند. فهرست حرکاتت را بیرون می‌بری، در هر دستیار که داری پیست می‌کنی، و جوابش را برمی‌گردانی. چیزی خودبه‌خود از گوشی خارج نمی‌شود.';
 
   @override
   String aiMissing(int n) {
@@ -2250,7 +2250,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get awardFirstStepName => 'اولین قدم';
 
   @override
-  String get awardFirstStepLine => 'به Gymo خوش آمدی. این یکی مهمان ماست.';
+  String get awardFirstStepLine => 'به Gym+ خوش آمدی. این یکی مهمان ماست.';
 
   @override
   String get awardFirstWorkoutName => 'اولین تمرین';
@@ -2849,14 +2849,14 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String shareMessage(String name) {
-    return '$name، فایل را با Gymo باز کن تا اضافه‌اش کند.';
+    return '$name، فایل را با Gym+ باز کن تا اضافه‌اش کند.';
   }
 
   @override
   String get importRoutines => 'وارد کردن روتین‌ها';
 
   @override
-  String get importPasteHint => 'اینجا یک روتین پیست کن: یکی که از Gymo اشتراک شده، جواب AI، JSON یا CSV.';
+  String get importPasteHint => 'اینجا یک روتین پیست کن: یکی که از Gym+ اشتراک شده، جواب AI، JSON یا CSV.';
 
   @override
   String get pasteAction => 'پیست';
@@ -2888,10 +2888,10 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get nothingToImport => 'اینجا چیزی نیست که Gymo بتواند وارد کند';
+  String get nothingToImport => 'اینجا چیزی نیست که Gym+ بتواند وارد کند';
 
   @override
-  String get aiStepCopy => 'درخواست را کپی کن. فهرست حرکاتت و فرمتی که Gymo می‌خواند را همراه دارد.';
+  String get aiStepCopy => 'درخواست را کپی کن. فهرست حرکاتت و فرمتی که Gym+ می‌خواند را همراه دارد.';
 
   @override
   String get aiStepAsk => 'آن را در هر AI پیست کن و بگو چه می‌خواهی: روز در هفته، هدف، چند هفته.';
@@ -3055,7 +3055,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get shareIntroBody =>
-      'برای پارتنر، دوست یا خانواده‌ات بفرست. یک فایل کوچک می‌گیرند که در Gymo باز می‌شود و با یک ضربه اضافه‌اش می‌کند، با ست‌ها و وزن‌ها.';
+      'برای پارتنر، دوست یا خانواده‌ات بفرست. یک فایل کوچک می‌گیرند که در Gym+ باز می‌شود و با یک ضربه اضافه‌اش می‌کند، با ست‌ها و وزن‌ها.';
 
   @override
   String get removedFromRoutine => 'از روتین حذف شد';
@@ -3208,7 +3208,7 @@ class AppLocalizationsFa extends AppLocalizations {
       'فقط تعداد قدم‌هایت را می‌خواند. هرگز چیز دیگری نمی‌خواند و در Health Connect نمی‌نویسد.';
 
   @override
-  String get stepsInfoLocal => 'قدم‌هایت روی گوشی می‌مانند. GymMane هرگز به اینترنت وصل نمی‌شود.';
+  String get stepsInfoLocal => 'قدم‌هایت روی گوشی می‌مانند. Gym+ هرگز به اینترنت وصل نمی‌شود.';
 
   @override
   String get stepsInfoOff => 'هر وقت خواستی از تنظیمات یا Health Connect خاموشش کن.';
@@ -3567,7 +3567,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get appIcon => 'آیکون برنامه';
 
   @override
-  String get appIconHint => 'ظاهر GymMane در صفحهٔ اصلی';
+  String get appIconHint => 'ظاهر Gym+ در صفحهٔ اصلی';
 
   @override
   String get appIconColors => 'رنگ‌ها';
@@ -4772,7 +4772,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get nutritionAboutWhat =>
-      'راهی ساده برای ثبت وعده‌ها، آب، پروتئین و مکمل‌ها کنار تمرین‌هایت. GymMane پیش از هر چیز یک اپ باشگاه است: تغذیه اینجاست تا همه‌چیز در یک جا باشد، نه اینکه جای یک اپ رژیم را بگیرد.';
+      'راهی ساده برای ثبت وعده‌ها، آب، پروتئین و مکمل‌ها کنار تمرین‌هایت. Gym+ پیش از هر چیز یک اپ باشگاه است: تغذیه اینجاست تا همه‌چیز در یک جا باشد، نه اینکه جای یک اپ رژیم را بگیرد.';
 
   @override
   String get nutritionAboutScanTitle => 'بدون اسکنر، هرگز';
@@ -4786,7 +4786,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get nutritionAboutLocal =>
-      'اپ بیش از ۵۰۰ غذا با عکس دارد. می‌توانی غذاهای خودت را اضافه کنی، عکس‌هایشان را عوض کنی و مقادیرشان را ویرایش کنی. همه‌چیز روی گوشی‌ات می‌ماند، مثل بقیه GymMane.';
+      'اپ بیش از ۵۰۰ غذا با عکس دارد. می‌توانی غذاهای خودت را اضافه کنی، عکس‌هایشان را عوض کنی و مقادیرشان را ویرایش کنی. همه‌چیز روی گوشی‌ات می‌ماند، مثل بقیه Gym+.';
 
   @override
   String get nutritionAboutBetaTitle => 'هنوز آزمایشی';
@@ -4847,7 +4847,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get notifSuppTap => 'وقتی خوردی، در GymMane تیکش را بزن.';
+  String get notifSuppTap => 'وقتی خوردی، در Gym+ تیکش را بزن.';
 
   @override
   String get suppNoneToday => 'امروز چیزی برای خوردن نیست.';
@@ -5739,7 +5739,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get ladderHint =>
-      'مراحل را از آسان به سخت مرتب کن. وقتی دو جلسه پشت سر هم ۳ ست ۸تایی بزنی (در حرکات آهسته ۵)، GymMane مرحله بعد را پیشنهاد می‌دهد.';
+      'مراحل را از آسان به سخت مرتب کن. وقتی دو جلسه پشت سر هم ۳ ست ۸تایی بزنی (در حرکات آهسته ۵)، Gym+ مرحله بعد را پیشنهاد می‌دهد.';
 
   @override
   String get ladderBuiltIn =>
@@ -6711,13 +6711,13 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get supportThanksBody =>
-      'GymMane رایگان است و همیشه رایگان می‌ماند، بدون تبلیغ و بدون چیز پنهان.\n\nاگر در تمرین کمکت می‌کند، مهمان کردن من به یک قهوه روزم را می‌سازد ☕\nو اگر نمی‌توانی، اشکالی ندارد: یک ستاره در GitHub هم کافی است ⭐';
+      'Gym+ رایگان است و همیشه رایگان می‌ماند، بدون تبلیغ و بدون چیز پنهان.\n\nاگر در تمرین کمکت می‌کند، مهمان کردن من به یک قهوه روزم را می‌سازد ☕\nو اگر نمی‌توانی، اشکالی ندارد: یک ستاره در GitHub هم کافی است ⭐';
 
   @override
   String get perfSetting => 'کارایی';
 
   @override
-  String get perfSheetHint => 'GymMane چقدر از توان گوشی‌ات استفاده کند. هر بخش را می‌توانی پایین تغییر دهی.';
+  String get perfSheetHint => 'Gym+ چقدر از توان گوشی‌ات استفاده کند. هر بخش را می‌توانی پایین تغییر دهی.';
 
   @override
   String get perfLite => 'صرفه‌جویی';
@@ -7243,7 +7243,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get autoProgressHint =>
-      'وقتی تمرین را شروع می‌کنی، GymMane قدم بعدی هر حرکت را پر می‌کند. با «افزودن تکرار» هر ست یک تکرار اضافه می‌کنی تا ۱۲، بعد وزن بالا می‌رود و دوباره از ۸ شروع می‌کنی. هر حرکت را باز هم می‌توانی در صفحه خودش تنظیم کنی.';
+      'وقتی تمرین را شروع می‌کنی، Gym+ قدم بعدی هر حرکت را پر می‌کند. با «افزودن تکرار» هر ست یک تکرار اضافه می‌کنی تا ۱۲، بعد وزن بالا می‌رود و دوباره از ۸ شروع می‌کنی. هر حرکت را باز هم می‌توانی در صفحه خودش تنظیم کنی.';
 
   @override
   String get noteFolders => 'پوشه‌ها';
@@ -7722,7 +7722,7 @@ class AppLocalizationsFa extends AppLocalizations {
       'برای گوشی‌هایی که حروف در آن‌ها خراب دیده می‌شوند. تاری می‌ماند، چند جلوه ساده‌تر می‌شوند';
 
   @override
-  String get gfxRestartTitle => 'GymMane دوباره راه‌اندازی شود؟';
+  String get gfxRestartTitle => 'Gym+ دوباره راه‌اندازی شود؟';
 
   @override
   String get gfxRestartBody =>
@@ -7817,7 +7817,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get wearSyncNow => 'همگام‌سازی کن';
 
   @override
-  String get wearSyncHow => 'در گوشی، تنظیمات › ساعت Wear OS را روشن کن و GymMane را در هر دو باز کن.';
+  String get wearSyncHow => 'در گوشی، تنظیمات › ساعت Wear OS را روشن کن و Gym+ را در هر دو باز کن.';
 
   @override
   String get routinesOrder => 'مرتب‌کردن روتین‌ها';
@@ -8205,13 +8205,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get watchSubtitle => 'روتین‌ها روی مچ، تمرین‌ها برگشته به گوشی';
 
   @override
-  String get watchPoint1 => 'GymMane را روی ساعت نصب کن';
+  String get watchPoint1 => 'Gym+ را روی ساعت نصب کن';
 
   @override
   String get watchPoint1Body => 'همان برنامهٔ گوشی است. بزن تا راهنمای نصب را ببینی.';
 
   @override
-  String get watchPoint2 => 'GymMane را در هر دو باز کن';
+  String get watchPoint2 => 'Gym+ را در هر دو باز کن';
 
   @override
   String get watchPoint2Body =>
@@ -8239,13 +8239,13 @@ class AppLocalizationsFa extends AppLocalizations {
   String get watchSearching => 'در جست‌وجوی ساعت…';
 
   @override
-  String get watchSearchingHint => 'اگر هنوز باز نیست، GymMane را روی ساعت باز کن.';
+  String get watchSearchingHint => 'اگر هنوز باز نیست، Gym+ را روی ساعت باز کن.';
 
   @override
   String get watchBluetoothOff => 'بلوتوث خاموش است.';
 
   @override
-  String get watchNotFound => 'ساعت پیدا نشد. GymMane را رویش باز کن و دوباره امتحان کن.';
+  String get watchNotFound => 'ساعت پیدا نشد. Gym+ را رویش باز کن و دوباره امتحان کن.';
 
   @override
   String get watchNever => 'هنوز همگام نشده.';
@@ -8320,8 +8320,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get qsAdded => 'افزوده شد';
 
   @override
-  String get qsManual =>
-      'تنظیمات سریع را پایین بکشید، روی مداد بزنید و کاشی GymMane را به کاشی‌های خود بکشید.';
+  String get qsManual => 'تنظیمات سریع را پایین بکشید، روی مداد بزنید و کاشی Gym+ را به کاشی‌های خود بکشید.';
 
   @override
   String get qsPassUse => 'باز کردن از تنظیمات سریع';
@@ -9072,7 +9071,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get scannerTitle => 'GymMane Scanner';
 
   @override
-  String get scannerKicker => 'اپ اجتماعی · جزئی از GymMane نیست';
+  String get scannerKicker => 'اپ اجتماعی · جزئی از Gym+ نیست';
 
   @override
   String get scannerBody => 'بارکد را اسکن کن و غذا را برایت می‌فرستد، آمادهٔ بررسی.';
@@ -9165,7 +9164,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get importPasteHintNoAi =>
-      'روتین را اینجا بچسبان: یکی که از GymMane به اشتراک گذاشته شده، JSON یا CSV.';
+      'روتین را اینجا بچسبان: یکی که از Gym+ به اشتراک گذاشته شده، JSON یا CSV.';
 
   @override
   String get momentAddNote => 'یادداشت اضافه کن';

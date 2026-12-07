@@ -79,6 +79,10 @@ class AboutScreen extends StatelessWidget {
                 style: AppTheme.f(12.5, weight: FontWeight.w500, color: gc.textTertiary, height: 1.6)),
             const SizedBox(height: 20),
             _credits(gc),
+            const SizedBox(height: 18),
+            Text('Based on GymMane by InlitX',
+                textAlign: TextAlign.center,
+                style: AppTheme.s(11, color: gc.textTertiary)),
           ];
 
   Widget _sectionLabel(GymColors gc, String label) => Text(label.toUpperCase(),
@@ -127,7 +131,7 @@ class AboutScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('GymMane',
+                Text('Gym+',
                     style: AppTheme.f(33, weight: FontWeight.w800, color: gc.text, letterSpacing: -0.5)),
                 const SizedBox(height: 10),
                 Container(

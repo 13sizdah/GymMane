@@ -83,7 +83,7 @@ class _ReportDoc extends _PlanDoc {
   void _head(RepHeader h) {
     final logo = Rect.fromLTWH(_x(_margin, 26), _y, 26, 26);
     _add((c) => _logo(c, logo));
-    _text('GymMane', _st(14, weight: FontWeight.w900), _margin + 34, _y + 4, 140);
+    _text('Gym+', _st(14, weight: FontWeight.w900), _margin + 34, _y + 4, 140);
     _text(h.who, _st(9, color: _faint), _pageW - _margin - 220, _y + 8, 220, align: TextAlign.end);
     _y += 50;
     _y += _text(h.kicker, _st(8.5, weight: FontWeight.w800, color: _accent, spacing: 1.8), _margin, _y, _contentW);

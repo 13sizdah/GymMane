@@ -225,7 +225,7 @@ class _AiPlanScreenState extends State<AiPlanScreen> {
   Future<void> _export() async {
     try {
       await shareFile('gymmane-exercises.txt', utf8Bytes(fit.planRequestText()),
-          mime: 'text/plain', subject: 'GymMane exercises');
+          mime: 'text/plain', subject: 'Gym+ exercises');
     } catch (_) {}
   }
 

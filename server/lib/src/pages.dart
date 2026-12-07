@@ -7,14 +7,14 @@ String _esc(String s) => const HtmlEscape().convert(s);
 String personalPage(String html, Person person) => html
     .replaceFirst(RegExp(r'<base href="[^"]*"\s*/?>'),
         '<base href="/${person.name}/">\n  <meta name="gymmane-person" content="${person.name}">')
-    .replaceFirst('<title>GymMane</title>', '<title>GymMane · ${_esc(person.display)}</title>');
+    .replaceFirst('<title>Gym+</title>', '<title>Gym+ · ${_esc(person.display)}</title>');
 
 String personalManifest(String text, Person person) {
   try {
     final m = jsonDecode(text) as Map<String, dynamic>;
     final label = person.display;
-    m['name'] = 'GymMane · $label';
-    m['short_name'] = label.length <= 12 ? label : 'GymMane';
+    m['name'] = 'Gym+ · $label';
+    m['short_name'] = label.length <= 12 ? label : 'Gym+';
     m['id'] = '/${person.name}/';
     return jsonEncode(m);
   } catch (_) {
@@ -73,7 +73,7 @@ String _page(String body, String script, {String lang = 'en'}) => '''<!DOCTYPE h
 <meta name="theme-color" content="#0A0A0A">
 <meta name="color-scheme" content="dark">
 <link rel="icon" type="image/png" href="/favicon.png">
-<title>GymMane</title>
+<title>Gym+</title>
 <style>$_style</style>
 </head>
 <body>
@@ -209,7 +209,7 @@ String loginPage({
   String lang = 'en',
 }) {
   final s = _stringsFor(lang);
-  final title = person == null ? 'GymMane' : _esc(person.display);
+  final title = person == null ? 'Gym+' : _esc(person.display);
   final user = person?.name ?? 'gymmane';
   final links = StringBuffer();
   if (phone != null) {

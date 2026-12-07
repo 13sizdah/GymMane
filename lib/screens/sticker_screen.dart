@@ -325,12 +325,12 @@ class _StickerEditorState extends State<StickerEditor> with SingleTickerProvider
 
   Future<void> _share() => _video
       ? _runVideo((path) => SharePlus.instance.share(
-          ShareParams(files: [XFile(path, mimeType: 'video/mp4')], subject: 'GymMane')))
+          ShareParams(files: [XFile(path, mimeType: 'video/mp4')], subject: 'Gym+')))
       : _run((png) async {
         final dir = await getTemporaryDirectory();
         final file = File('${dir.path}/gymmane-sticker.png');
         await file.writeAsBytes(png, flush: true);
-        await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], subject: 'GymMane'));
+        await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], subject: 'Gym+'));
       });
 
   Future<void> _save() => _video
@@ -941,7 +941,7 @@ class _Sticker extends StatelessWidget {
             colorBlendMode: BlendMode.srcIn,
           ),
           const SizedBox(width: 5),
-          Text('GymMane', style: _s(size, FontWeight.w900, spacing: 0.2).copyWith(color: brand)),
+          Text('Gym+', style: _s(size, FontWeight.w900, spacing: 0.2).copyWith(color: brand)),
         ]);
       });
 

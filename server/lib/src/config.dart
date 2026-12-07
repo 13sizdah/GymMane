@@ -62,7 +62,7 @@ class Config {
   final String smsTemplate;
   final int maxUsers;
 
-  static const defaultSmsTemplate = 'کد ورود GymMane: {code} (۲ دقیقه اعتبار)';
+  static const defaultSmsTemplate = 'کد ورود Gym+: {code} (۲ دقیقه اعتبار)';
 
   bool get signupEnabled => signup && (sms?.configured ?? false);
 

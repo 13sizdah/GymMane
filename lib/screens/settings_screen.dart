@@ -1412,7 +1412,7 @@ class SettingsScreen extends StatelessWidget {
     }
     final stamp = DateTime.now().toIso8601String().split('T').first;
     await shareFile('gymmane-workouts-$stamp.csv', utf8Bytes(fit.exportCsv()),
-        mime: 'text/csv', subject: 'GymMane workouts');
+        mime: 'text/csv', subject: 'Gym+ workouts');
   }
 
   Future<void> _clearWorkouts(BuildContext context) async {
@@ -1447,7 +1447,7 @@ class SettingsScreen extends StatelessWidget {
     final stamp = DateTime.now().toIso8601String().split('T').first;
     final zip = await buildBackupZip();
     if (!context.mounted) return;
-    await shareFile('gymmane-backup-$stamp.zip', zip, mime: 'application/zip', subject: 'GymMane backup');
+    await shareFile('gymmane-backup-$stamp.zip', zip, mime: 'application/zip', subject: 'Gym+ backup');
   }
 
   Future<void> _importBackup(BuildContext context) async {

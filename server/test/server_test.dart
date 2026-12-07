@@ -13,9 +13,9 @@ void main() {
   Future<GymManeServer> boot({String? password, String? people}) async {
     final web = Directory('${tmp.path}/web')..createSync(recursive: true);
     File('${web.path}/index.html')
-        .writeAsStringSync('<html><head><base href="/"><title>GymMane</title></head>gymmane</html>');
+        .writeAsStringSync('<html><head><base href="/"><title>Gym+</title></head>gymmane</html>');
     File('${web.path}/main.dart.js').writeAsStringSync('console.log(1)');
-    File('${web.path}/manifest.json').writeAsStringSync('{"name":"GymMane","short_name":"GymMane","start_url":"."}');
+    File('${web.path}/manifest.json').writeAsStringSync('{"name":"Gym+","short_name":"Gym+","start_url":"."}');
     final s = GymManeServer(Config(
       port: 0,
       host: '127.0.0.1',
@@ -264,7 +264,7 @@ void main() {
       expect(ok, 200);
       expect(page, contains('<base href="/ana/">'));
       expect(page, contains('<meta name="gymmane-person" content="ana">'));
-      expect(page, contains('GymMane · Ana'));
+      expect(page, contains('Gym+ · Ana'));
       final (deep, page2, _) = await call('GET', '/pablo/progress');
       expect(deep, 200);
       expect(page2, contains('<base href="/pablo/">'));

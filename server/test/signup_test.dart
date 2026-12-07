@@ -203,7 +203,7 @@ void main() {
     Future<GymManeServer> boot() async {
       final web = Directory('${tmp.path}/web')..createSync(recursive: true);
       File('${web.path}/index.html')
-          .writeAsStringSync('<html><head><base href="/"><title>GymMane</title></head>gymmane</html>');
+          .writeAsStringSync('<html><head><base href="/"><title>Gym+</title></head>gymmane</html>');
       final s = GymManeServer(
         Config(
           port: 0,

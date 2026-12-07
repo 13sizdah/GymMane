@@ -5,7 +5,7 @@ import 'package:gymmane_server/gymmane_server.dart';
 
 Future<void> main(List<String> args) async {
   if (args.contains('--help') || args.contains('-h')) {
-    stdout.writeln('''GymMane server $serverVersion
+    stdout.writeln('''Gym+ server $serverVersion
 
 Environment:
   GYMMANE_PORT       port to listen on (default 8080)
@@ -37,22 +37,22 @@ Environment:
     stderr.writeln('GYMMANE_PEOPLE: ${e.message}');
     exit(1);
   } on FileSystemException catch (e) {
-    stderr.writeln('GymMane cannot write to ${e.path ?? config.dataDir}.');
+    stderr.writeln('Gym+ cannot write to ${e.path ?? config.dataDir}.');
     if (File('/.dockerenv').existsSync() || config.dataDir == '/data') {
       stderr.writeln('The folder you mounted on /data belongs to another user. Either:');
-      stderr.writeln('  - give it to the user GymMane runs as: chown -R 1000:1000 <that folder>');
-      stderr.writeln('  - or run GymMane as the folder owner: --user <uid>:<gid> (in compose, user: "<uid>:<gid>")');
+      stderr.writeln('  - give it to the user Gym+ runs as: chown -R 1000:1000 <that folder>');
+      stderr.writeln('  - or run Gym+ as the folder owner: --user <uid>:<gid> (in compose, user: "<uid>:<gid>")');
       stderr.writeln('  - or use a Docker volume instead of a folder: -v gymmane-data:/data');
     } else {
-      stderr.writeln('Give the user that runs GymMane write access to that folder, or set GYMMANE_DATA to another one.');
+      stderr.writeln('Give the user that runs Gym+ write access to that folder, or set GYMMANE_DATA to another one.');
     }
     exit(1);
   } on SocketException catch (e) {
-    stderr.writeln('GymMane cannot listen on port ${config.port}: ${e.osError?.message ?? e.message}');
+    stderr.writeln('Gym+ cannot listen on port ${config.port}: ${e.osError?.message ?? e.message}');
     stderr.writeln('Another program may be using it. Set GYMMANE_PORT to another port.');
     exit(1);
   }
-  stdout.writeln('GymMane $serverVersion is running.');
+  stdout.writeln('Gym+ $serverVersion is running.');
   stdout.writeln('  Open:  http://localhost:${server.port}');
   for (final ip in await _lanAddresses()) {
     stdout.writeln('         http://$ip:${server.port}');

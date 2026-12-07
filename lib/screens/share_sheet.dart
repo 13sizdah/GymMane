@@ -11,7 +11,8 @@ import '../theme/app_theme.dart';
 import '../widgets/glass.dart';
 import '../widgets/liquid_notch.dart';
 import '../widgets/share_cards.dart';
-import '../widgets/ui_kit.dart';
+import '../widgets/ui_kit.dart';
+
 import '../services/file_share.dart';
 
 Future<void> showShareSheet(BuildContext context, {ShareKind initial = ShareKind.streak}) =>
@@ -60,7 +61,7 @@ class _ShareSheetState extends State<_ShareSheet> {
       if (data == null) return;
 
       if (!mounted) return;
-      await shareFile('gymmane-${_kind.name}.png', data.buffer.asUint8List(), mime: 'image/png', subject: 'GymMane');
+      await shareFile('gymmane-${_kind.name}.png', data.buffer.asUint8List(), mime: 'image/png', subject: 'Gym+');
     } catch (_) {
       if (mounted) {
         showNotchToast(context, t.shareFailed, icon: PhosphorIconsFill.warningCircle, accent: context.gc.warn);

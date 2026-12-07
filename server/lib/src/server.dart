@@ -618,7 +618,7 @@ class GymManeServer {
       if (!await file.exists()) {
         res.statusCode = HttpStatus.serviceUnavailable;
         res.headers.contentType = ContentType.text;
-        res.write('The GymMane web files are missing. Set GYMMANE_WEB to the folder with index.html.');
+        res.write('The Gym+ web files are missing. Set GYMMANE_WEB to the folder with index.html.');
         return;
       }
     }
