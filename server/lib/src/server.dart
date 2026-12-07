@@ -634,7 +634,7 @@ class GymManeServer {
         file.path == '$root${Platform.pathSeparator}$name';
     res.headers
       ..set('content-type', _types[ext] ?? 'application/octet-stream')
-      ..set('cache-control', entry || own ? 'no-cache' : 'public, max-age=3600')
+      ..set('cache-control', entry || own ? 'no-cache' : 'public, max-age=300')
       ..set('cross-origin-opener-policy', 'same-origin')
       ..set('cross-origin-embedder-policy', 'require-corp')
       ..set('cross-origin-resource-policy', 'same-origin')
