@@ -549,11 +549,25 @@ class GymManeServer {
   Future<Map<String, String>> _form(HttpRequest req) async {
     final bytes = await _body(req, 16 * 1024);
     if (bytes == null) return const {};
+    final text = utf8.decode(bytes, allowMalformed: true);
     try {
-      return Uri.splitQueryString(utf8.decode(bytes));
-    } catch (_) {
-      return const {};
+      return Uri.splitQueryString(text);
+    } catch (_) {}
+    final out = <String, String>{};
+    String decode(String value) {
+      try {
+        return Uri.decodeQueryComponent(value);
+      } catch (_) {
+        return value;
+      }
     }
+
+    for (final pair in text.split('&')) {
+      final cut = pair.indexOf('=');
+      if (cut < 0) continue;
+      out[decode(pair.substring(0, cut))] = decode(pair.substring(cut + 1));
+    }
+    return out;
   }
 
   String _ip(HttpRequest req) {
