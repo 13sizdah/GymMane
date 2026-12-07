@@ -44,6 +44,7 @@ class Config {
     required this.keepDays,
     this.people = const [],
     this.signup = false,
+    this.adminPassword,
     this.sms,
     this.smsTemplate = defaultSmsTemplate,
     this.maxUsers = 50,
@@ -58,6 +59,7 @@ class Config {
   final int keepDays;
   final List<Person> people;
   final bool signup;
+  final String? adminPassword;
   final SmsConfig? sms;
   final String smsTemplate;
   final int maxUsers;
@@ -65,6 +67,8 @@ class Config {
   static const defaultSmsTemplate = 'کد ورود Gym+: {code} (۲ دقیقه اعتبار)';
 
   bool get signupEnabled => signup && (sms?.configured ?? false);
+
+  bool get adminEnabled => (adminPassword?.length ?? 0) >= 8;
 
   factory Config.fromEnvironment([Map<String, String>? env]) {
     final e = env ?? Platform.environment;
@@ -100,6 +104,7 @@ class Config {
       keepDays: int.tryParse(read('GYMMANE_KEEP_DAYS') ?? '') ?? 30,
       people: parsePeople(read('GYMMANE_PEOPLE')),
       signup: signup,
+      adminPassword: read('GYMMANE_ADMIN_PASSWORD'),
       sms: sms,
       smsTemplate: read('GYMMANE_SMS_TEXT') ?? defaultSmsTemplate,
       maxUsers: int.tryParse(read('GYMMANE_SIGNUP_MAX') ?? '') ?? 50,

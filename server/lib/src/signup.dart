@@ -14,14 +14,16 @@ class User {
     required this.secret,
     required this.createdAt,
     DateTime? lastLogin,
+    this.disabled = false,
   }) : lastLogin = lastLogin ?? createdAt;
 
   final String phone;
-  final String name;
+  String name;
   final String slug;
-  final String secret;
+  String secret;
   final DateTime createdAt;
   DateTime lastLogin;
+  bool disabled;
 
   Map<String, dynamic> toJson() => {
         'phone': phone,
@@ -30,6 +32,7 @@ class User {
         'secret': secret,
         'createdAt': createdAt.toIso8601String(),
         'lastLogin': lastLogin.toIso8601String(),
+        'disabled': disabled,
       };
 
   static User? fromJson(Object? raw) {
@@ -42,7 +45,15 @@ class User {
     if (normalizePhone(phone) != phone || slug.isEmpty || secret.isEmpty) return null;
     final created = DateTime.tryParse(raw['createdAt'] as String? ?? '') ?? DateTime.now();
     final last = DateTime.tryParse(raw['lastLogin'] as String? ?? '');
-    return User(phone: phone, name: name, slug: slug, secret: secret, createdAt: created, lastLogin: last);
+    return User(
+      phone: phone,
+      name: name,
+      slug: slug,
+      secret: secret,
+      createdAt: created,
+      lastLogin: last,
+      disabled: raw['disabled'] == true,
+    );
   }
 }
 
@@ -104,6 +115,29 @@ class UserStore {
     return user;
   }
 
+  Future<void> setDisabled(User user, bool disabled) async {
+    user.disabled = disabled;
+    await save();
+  }
+
+  Future<void> rename(User user, String name) async {
+    user.name = _label(name, user.phone);
+    await save();
+  }
+
+  Future<void> remove(User user) async {
+    byPhone.remove(user.phone);
+    bySlug.remove(user.slug);
+    taken.remove(user.slug);
+    await save();
+  }
+
+  Future<String> rotateSecret(User user) async {
+    user.secret = _secret();
+    await save();
+    return user.secret;
+  }
+
   Future<void> touch(User user) async {
     user.lastLogin = DateTime.now();
     await save();
@@ -145,6 +179,7 @@ class SignupError {
   static const expired = SignupError._('expired');
   static const attempts = SignupError._('attempts');
   static const closed = SignupError._('closed');
+  static const disabled = SignupError._('disabled');
 }
 
 class RequestResult {
@@ -223,6 +258,7 @@ class SignupService {
   VerifyResult verify(String rawPhone, String rawCode) {
     final phone = normalizePhone(rawPhone);
     if (phone == null) return const VerifyResult.fail(SignupError.phone);
+    if (users.byPhone[phone]?.disabled ?? false) return const VerifyResult.fail(SignupError.disabled);
     final code = _normalizeDigits(rawCode).trim();
     final otp = _otps[phone];
     if (otp == null) return const VerifyResult.fail(SignupError.code);

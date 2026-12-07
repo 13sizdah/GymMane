@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
+import 'admin.dart';
 import 'config.dart';
 import 'media_store.dart';
 import 'signup.dart';
@@ -21,14 +22,16 @@ class Space {
       : store = StateStore(dataDir, keepDays: keepDays),
         media = MediaFiles('$dataDir/media');
 
-  final Person? person;
+  Person? person;
   final String dataDir;
   final String? syncDir;
-  final String? password;
+  String? password;
+  bool disabled = false;
   final StateStore store;
   final MediaFiles media;
   PhoneSync? sync;
   String? _token;
+  Uint8List? _key;
 
   String get base => person == null ? '/' : '/${person!.name}/';
 
@@ -48,6 +51,19 @@ class Space {
 
   void failed() => _fails.add(DateTime.now());
 
+  String _tokenFor(String secret) => base64Url
+      .encode(Hmac(sha256, _key!).convert(utf8.encode(secret)).bytes)
+      .replaceAll('=', '');
+
+  Future<void> rotate(String secret) async {
+    password = secret;
+    if (_key == null) {
+      final key = base64.decode((await File('$dataDir/login.key').readAsString()).trim());
+      _key = Uint8List.fromList(key);
+    }
+    _token = _tokenFor(secret);
+  }
+
   Future<void> start() async {
     await store.open();
     await media.open();
@@ -62,7 +78,8 @@ class Space {
         key = List<int>.generate(32, (_) => random.nextInt(256));
         await file.writeAsString(base64.encode(key), flush: true);
       }
-      _token = base64Url.encode(Hmac(sha256, key).convert(utf8.encode(pass)).bytes).replaceAll('=', '');
+      _key = Uint8List.fromList(key);
+      _token = _tokenFor(pass);
     }
     final dir = syncDir;
     if (dir != null) {
@@ -80,9 +97,11 @@ class GymManeServer {
   final List<Space> spaces = [];
   UserStore? _users;
   SignupService? _signup;
+  Admin? _admin;
+  bool _signupOpen = false;
   HttpServer? _http;
 
-  bool get signupEnabled => _signup != null;
+  bool get signupEnabled => _signup != null && _signupOpen;
 
   static const _maxState = 64 * 1024 * 1024;
   static const _maxMedia = 80 * 1024 * 1024;
@@ -90,6 +109,27 @@ class GymManeServer {
   int get port => _http?.port ?? config.port;
 
   bool get shared => config.people.isNotEmpty || (_users?.all.isNotEmpty ?? false) || signupEnabled;
+
+  File get _settingsFile => File('${config.dataDir}/settings.json');
+
+  Future<bool?> _storedSignup() async {
+    try {
+      if (!await _settingsFile.exists()) return null;
+      final data = jsonDecode(await _settingsFile.readAsString());
+      return data is Map ? data['signup'] as bool? : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _setSignup(bool open) async {
+    _signupOpen = open;
+    try {
+      await _settingsFile.writeAsString(jsonEncode({'signup': open}), flush: true);
+    } catch (e) {
+      stderr.writeln('[admin] settings: $e');
+    }
+  }
 
   Space? spaceOf(String name) {
     for (final s in spaces) {
@@ -104,12 +144,29 @@ class GymManeServer {
     await users.load();
     _users = users;
     final sms = config.sms;
-    _signup = config.signupEnabled && sms != null
-        ? SignupService(users: users, sms: (smsFactory ?? MelliPayamakSms.new)(sms), maxUsers: config.maxUsers)
-        : null;
+    if (sms != null && sms.configured) {
+      _signup = SignupService(users: users, sms: (smsFactory ?? MelliPayamakSms.new)(sms), maxUsers: config.maxUsers);
+    }
+    _signupOpen = await _storedSignup() ?? config.signup;
     spaces
       ..clear()
       ..addAll(await _layout());
+    if (config.adminEnabled) {
+      final admin = Admin(
+        config: config,
+        users: users,
+        spaces: spaces,
+        startedAt: DateTime.now(),
+        version: serverVersion,
+        smsReady: sms?.configured ?? false,
+        signupOpen: () => _signupOpen,
+        onSignup: _setSignup,
+        langOf: _lang,
+        ipOf: _ip,
+      );
+      await admin.init();
+      _admin = admin;
+    }
     for (final s in spaces) {
       await s.start();
     }
@@ -137,7 +194,7 @@ class GymManeServer {
           password: config.password,
           keepDays: config.keepDays));
     } else {
-      final taken = {'api', 'index.html', 'signup'};
+      final taken = {'api', 'index.html', 'signup', 'admin'};
       final web = Directory(config.webDir);
       if (await web.exists()) {
         await for (final e in web.list()) {
@@ -167,12 +224,14 @@ class GymManeServer {
     }
     for (final u in _users?.all ?? const <User>[]) {
       final dir = '${config.dataDir}/people/${u.slug}';
-      out.add(Space(
+      final space = Space(
           person: Person(u.slug, u.name, u.secret, phone: u.phone),
           dataDir: dir,
           syncDir: config.syncDir == null ? null : '$dir/sync',
           password: u.secret,
-          keepDays: config.keepDays));
+          keepDays: config.keepDays);
+      space.disabled = u.disabled;
+      out.add(space);
     }
     return out;
   }
@@ -184,6 +243,10 @@ class GymManeServer {
       ..set('referrer-policy', 'no-referrer');
     try {
       final path = req.uri.path;
+      if (_admin != null && (path == '/admin' || path.startsWith('/admin/'))) {
+        await _admin!.handle(req, path);
+        return;
+      }
       if (shared) {
         await _route(req, path);
         return;
@@ -256,6 +319,10 @@ class GymManeServer {
             phone != null ? '/signup?phone=${Uri.encodeComponent(phone)}' : (shared ? '/' : space.base));
       return;
     }
+    if (space.disabled) {
+      if (rest.startsWith('/api/')) return _json(res, {'error': 'disabled'}, status: HttpStatus.forbidden);
+      return _disabledPage(req, res);
+    }
     if (!_authorized(req, space)) {
       if (rest.startsWith('/api/')) return _json(res, {'error': 'sign in'}, status: HttpStatus.unauthorized);
       final last = rest.substring(rest.lastIndexOf('/') + 1);
@@ -292,6 +359,7 @@ class GymManeServer {
 
   Future<void> _login(HttpRequest req, Space space) async {
     final res = req.response;
+    if (space.disabled) return _disabledPage(req, res);
     final bytes = await _body(req, 8192);
     var given = '';
     try {
@@ -321,6 +389,7 @@ class GymManeServer {
   }
 
   bool _authorized(HttpRequest req, Space space) {
+    if (space.disabled) return false;
     final password = space.password;
     if (password == null) return true;
     final token = space.token;
@@ -583,6 +652,14 @@ class GymManeServer {
     if (header.startsWith('fa') || header.contains(',fa')) return 'fa';
     if (header.startsWith('es') || header.contains(',es')) return 'es';
     return 'en';
+  }
+
+  void _disabledPage(HttpRequest req, HttpResponse res) {
+    res.statusCode = HttpStatus.forbidden;
+    res.headers
+      ..contentType = ContentType.html
+      ..set('cache-control', 'no-store');
+    res.write(disabledPage(lang: _lang(req)));
   }
 
   void _sendHtml(HttpResponse res, String html, {int status = HttpStatus.ok}) {

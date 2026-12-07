@@ -119,6 +119,7 @@ const _strings = {
     'expired': 'The code expired. Ask for a new one.',
     'attempts': 'Too many tries. Ask for a new code.',
     'closed': 'Sign up is closed right now.',
+    'disabled': 'This account is disabled.',
     'wrongWait': 'Too many tries. Wait a few minutes and try again.',
     'wrongPassword': "That password isn't right.",
   },
@@ -150,6 +151,7 @@ const _strings = {
     'expired': 'کد منقضی شده؛ کد تازه بگیر.',
     'attempts': 'تلاش زیاد؛ کد تازه بگیر.',
     'closed': 'ثبت‌نام فعلاً بسته است.',
+    'disabled': 'این حساب غیرفعال شده است.',
     'wrongWait': 'تلاش زیاد. چند دقیقه صبر کن و دوباره امتحان کن.',
     'wrongPassword': 'رمز درست نیست.',
   },
@@ -167,6 +169,7 @@ String signupErrorText(String lang, String id) {
     'code' => 'badCode',
     'expired' => 'expired',
     'attempts' => 'attempts',
+    'disabled' => 'disabled',
     _ => 'closed',
   };
   return s[key]!;
@@ -289,3 +292,11 @@ String maskPhone(String phone) {
   if (phone.length < 8) return '***';
   return '${phone.substring(0, 4)}***${phone.substring(phone.length - 4)}';
 }
+
+String disabledPage({String lang = 'fa'}) => _page(
+      lang == 'fa'
+          ? '<h1>حساب غیرفعال است</h1><p>دسترسی این حساب را مدیر بسته است.</p>'
+          : '<h1>Account disabled</h1><p>The administrator closed this account.</p>',
+      '',
+      lang: lang,
+    );
