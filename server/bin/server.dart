@@ -59,7 +59,12 @@ Environment:
   }
   if (server.shared) {
     for (final s in server.spaces) {
-      stdout.writeln('  ${s.person!.display}:');
+      final person = s.person;
+      if (person == null) {
+        stdout.writeln('  First space:');
+      } else {
+        stdout.writeln('  ${person.display}:');
+      }
       stdout.writeln('    Open:  http://localhost:${server.port}${s.base}');
       stdout.writeln('    Data:  ${Directory(s.dataDir).absolute.path}');
       if (s.syncDir != null) stdout.writeln('    Phone: ${Directory(s.syncDir!).absolute.path}');
