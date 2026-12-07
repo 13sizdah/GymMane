@@ -44,24 +44,29 @@ nav, form { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .name { flex: 1; min-width: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row svg { flex: none; width: 16px; height: 16px; color: #8C857F; }
-input[type=password] { width: 100%; height: 52px; padding: 0 16px; border-radius: 16px; border: 1.5px solid transparent;
+input { width: 100%; height: 52px; padding: 0 16px; border-radius: 16px; border: 1.5px solid transparent;
   background: #161514; color: #F2EEE9; font: inherit; font-size: 16px; font-weight: 600; outline: none;
   transition: border-color .15s ease; }
-input[type=password]::placeholder { color: #5E5853; }
-input[type=password]:focus { border-color: #D9A184; }
-.bad input[type=password] { border-color: #D97A6C; }
+input::placeholder { color: #5E5853; }
+input:focus { border-color: #D9A184; }
+.bad input { border-color: #D97A6C; }
 .err { display: none; margin: 2px 4px 0; color: #D97A6C; font-size: 13px; font-weight: 600; }
 .bad .err { display: block; }
 button { height: 52px; margin-top: 8px; border: 0; border-radius: 999px; background: #F2EEE9; color: #0A0A0A;
   font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; transition: transform .1s ease, opacity .15s ease; }
 button:active { transform: scale(.98); opacity: .9; }
+button.link { margin: 0; height: auto; padding: 6px 2px; background: none; color: #8C857F; font-size: 14px;
+  font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+button.link:hover { color: #F2EEE9; }
+.note { margin: 0 0 18px; color: #D9A184; font-size: 14px; font-weight: 600; text-align: center; }
+.again { display: flex; flex-direction: column; align-items: center; }
 .back { margin-top: 22px; color: #8C857F; font-size: 14px; font-weight: 600; text-decoration: none; }
 .back:hover { color: #F2EEE9; }
 .hide { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 ''';
 
-String _page(String body, String script) => '''<!DOCTYPE html>
-<html lang="en">
+String _page(String body, String script, {String lang = 'en'}) => '''<!DOCTYPE html>
+<html lang="$lang"${lang == 'fa' ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -85,7 +90,90 @@ $script
 </body>
 </html>''';
 
-String pickerPage(List<Person> people) {
+const _strings = {
+  'en': {
+    'who': "Who's training?",
+    'whoHint': 'Each person has their own data.',
+    'signup': 'Sign up with your phone',
+    'passwordHint': 'Enter your password to continue.',
+    'password': 'Password',
+    'signin': 'Sign in',
+    'notYou': 'Not you?',
+    'phoneSignin': 'Sign in with an SMS code',
+    'signupTitle': 'Create your space',
+    'signupHint': 'Enter your mobile number and we will text you a code.',
+    'phonePlaceholder': '09123456789',
+    'namePlaceholder': 'Name (optional)',
+    'sendCode': 'Send the code',
+    'back': 'Back',
+    'codeTitle': 'Enter the code',
+    'codeHint': 'We sent a 6-digit code to {phone}.',
+    'codePlaceholder': '123456',
+    'enter': 'Continue',
+    'resend': 'Send the code again',
+    'sendFailed': 'The text could not be sent. Try again in a moment.',
+    'invalidPhone': 'That mobile number is not valid.',
+    'wait': 'We just sent a code. Wait 60 seconds.',
+    'busy': 'Too many requests. Try again a bit later.',
+    'badCode': 'That code is not right.',
+    'expired': 'The code expired. Ask for a new one.',
+    'attempts': 'Too many tries. Ask for a new code.',
+    'closed': 'Sign up is closed right now.',
+    'wrongWait': 'Too many tries. Wait a few minutes and try again.',
+    'wrongPassword': "That password isn't right.",
+  },
+  'fa': {
+    'who': 'چه کسی تمرین می‌کند؟',
+    'whoHint': 'هر نفر داده‌های خودش را دارد.',
+    'signup': 'ثبت‌نام با شماره موبایل',
+    'passwordHint': 'برای ادامه رمزت را وارد کن.',
+    'password': 'رمز',
+    'signin': 'ورود',
+    'notYou': 'تو نیستی؟',
+    'phoneSignin': 'ورود با کد پیامکی',
+    'signupTitle': 'ساخت فضای شخصی',
+    'signupHint': 'شماره موبایلت را وارد کن تا کد ورود برایت پیامک شود.',
+    'phonePlaceholder': '۰۹۱۲۳۴۵۶۷۸۹',
+    'namePlaceholder': 'نام (اختیاری)',
+    'sendCode': 'ارسال کد',
+    'back': 'بازگشت',
+    'codeTitle': 'کد پیامکی',
+    'codeHint': 'کد ۶ رقمی به {phone} فرستادیم؛ اینجا وارد کن.',
+    'codePlaceholder': '۱۲۳۴۵۶',
+    'enter': 'ادامه',
+    'resend': 'ارسال دوبارهٔ کد',
+    'sendFailed': 'ارسال پیامک انجام نشد. کمی بعد دوباره تلاش کن.',
+    'invalidPhone': 'شماره موبایل معتبر نیست.',
+    'wait': 'همین حالا کد فرستادیم؛ ۶۰ ثانیه صبر کن.',
+    'busy': 'درخواست زیاد است؛ کمی بعد دوباره تلاش کن.',
+    'badCode': 'کد درست نیست.',
+    'expired': 'کد منقضی شده؛ کد تازه بگیر.',
+    'attempts': 'تلاش زیاد؛ کد تازه بگیر.',
+    'closed': 'ثبت‌نام فعلاً بسته است.',
+    'wrongWait': 'تلاش زیاد. چند دقیقه صبر کن و دوباره امتحان کن.',
+    'wrongPassword': 'رمز درست نیست.',
+  },
+};
+
+Map<String, String> _stringsFor(String lang) => _strings[lang] ?? _strings['en']!;
+
+String signupErrorText(String lang, String id) {
+  final s = _stringsFor(lang);
+  final key = switch (id) {
+    'phone' => 'invalidPhone',
+    'wait' => 'wait',
+    'busy' => 'busy',
+    'send' => 'sendFailed',
+    'code' => 'badCode',
+    'expired' => 'expired',
+    'attempts' => 'attempts',
+    _ => 'closed',
+  };
+  return s[key]!;
+}
+
+String pickerPage(List<Person> people, {bool signup = false, String lang = 'en'}) {
+  final s = _stringsFor(lang);
   final rows = StringBuffer();
   for (final p in people) {
     final label = _esc(p.display);
@@ -94,28 +182,110 @@ String pickerPage(List<Person> people) {
         '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M96 48l80 80-80 80" fill="none" '
         'stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg></a>');
   }
+  if (signup) {
+    rows.write('<a class="row" href="/signup"><span class="dot">+</span>'
+        '<span class="name">${_esc(s['signup']!)}</span>'
+        '<svg viewBox="0 0 256 256" aria-hidden="true"><path d="M96 48l80 80-80 80" fill="none" '
+        'stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg></a>');
+  }
+  final script = lang == 'es'
+      ? "say('t', \"Who's training?\", '¿Quién entrena?');\nsay('s', 'Each person has their own data.', 'Cada persona tiene sus propios datos.');"
+      : '';
   return _page(
-    '<h1 id="t">Who\'s training?</h1>\n<p id="s">Each person has their own data.</p>\n<nav>$rows</nav>',
-    "say('t', \"Who's training?\", '¿Quién entrena?');\nsay('s', 'Each person has their own data.', 'Cada persona tiene sus propios datos.');",
+    '<h1 id="t">${_esc(s['who']!)}</h1>\n<p id="s">${_esc(s['whoHint']!)}</p>\n<nav>$rows</nav>',
+    script,
+    lang: lang,
   );
 }
 
-String loginPage({required String action, Person? person, bool wrong = false, bool wait = false, bool shared = false}) {
+String loginPage({
+  required String action,
+  Person? person,
+  bool wrong = false,
+  bool wait = false,
+  bool shared = false,
+  bool signup = false,
+  String? phone,
+  String lang = 'en',
+}) {
+  final s = _stringsFor(lang);
   final title = person == null ? 'GymMane' : _esc(person.display);
   final user = person?.name ?? 'gymmane';
-  final back = shared ? '<a class="back" id="b" href="/">Not you?</a>' : '';
+  final links = StringBuffer();
+  if (phone != null) {
+    links.write('<a class="back" href="/signup?phone=${Uri.encodeComponent(phone)}">${_esc(s['phoneSignin']!)}</a>');
+  } else if (signup) {
+    links.write('<a class="back" href="/signup">${_esc(s['signup']!)}</a>');
+  }
+  if (shared) links.write('<a class="back" href="/">${_esc(s['notYou']!)}</a>');
+  final script = lang == 'es'
+      ? "say('s', 'Enter your password to continue.', 'Escribe tu contraseña para entrar.');\n"
+          "say('p', 'Password', 'Contraseña');\n"
+          "if (document.querySelector('form[data-wait]')) say('e', 'Too many tries. Wait a few minutes and try again.', 'Demasiados intentos. Espera unos minutos y vuelve a probar.');\n"
+          "else say('e', \"That password isn't right.\", 'Esa contraseña no es correcta.');\n"
+          "say('go', 'Sign in', 'Entrar');\n"
+          "say('b', 'Not you?', '¿No eres tú?');"
+      : '';
   return _page(
-    '<h1>$title</h1>\n<p id="s">Enter your password to continue.</p>\n'
+    '<h1>$title</h1>\n<p id="s">${_esc(s['passwordHint']!)}</p>\n'
         '<form method="post" action="$action"${wrong || wait ? ' class="bad"' : ''}${wait ? ' data-wait="1"' : ''}>'
         '<input class="hide" type="text" name="username" value="$user" autocomplete="username" tabindex="-1" aria-hidden="true">'
-        '<input id="p" type="password" name="password" placeholder="Password" autocomplete="current-password" autofocus required>'
-        '<div class="err" id="e" role="alert">${wait ? 'Too many tries. Wait a few minutes and try again.' : 'That password isn\'t right.'}</div>'
-        '<button id="go" type="submit">Sign in</button></form>$back',
-    "say('s', 'Enter your password to continue.', 'Escribe tu contraseña para entrar.');\n"
-        "say('p', 'Password', 'Contraseña');\n"
-        "if (document.querySelector('form[data-wait]')) say('e', 'Too many tries. Wait a few minutes and try again.', 'Demasiados intentos. Espera unos minutos y vuelve a probar.');\n"
-        "else say('e', \"That password isn't right.\", 'Esa contraseña no es correcta.');\n"
-        "say('go', 'Sign in', 'Entrar');\n"
-        "say('b', 'Not you?', '¿No eres tú?');",
+        '<input id="p" type="password" name="password" placeholder="${_esc(s['password']!)}" autocomplete="current-password" autofocus required>'
+        '<div class="err" id="e" role="alert">${_esc(wait ? s['wrongWait']! : s['wrongPassword']!)}</div>'
+        '<button id="go" type="submit">${_esc(s['signin']!)}</button></form>$links',
+    script,
+    lang: lang,
   );
+}
+
+String signupPhonePage({required String lang, String? error, String? phone, String? name, bool closed = false}) {
+  final s = _stringsFor(lang);
+  final body = StringBuffer()
+    ..write('<h1>${_esc(s['signupTitle']!)}</h1>\n<p>${_esc(s['signupHint']!)}</p>\n');
+  if (closed) {
+    body.write('<p class="note">${_esc(s['closed']!)}</p>');
+  } else {
+    body.write('<form method="post" action="/signup/request"${error != null ? ' class="bad"' : ''}>'
+        '<input id="p" type="tel" name="phone" value="${_esc(phone ?? '')}" '
+        'placeholder="${_esc(s['phonePlaceholder']!)}" inputmode="numeric" autocomplete="tel" autofocus required>'
+        '<input id="n" type="text" name="name" value="${_esc(name ?? '')}" '
+        'placeholder="${_esc(s['namePlaceholder']!)}" autocomplete="name" maxlength="40">'
+        '<div class="err" role="alert">${_esc(error ?? '')}</div>'
+        '<button type="submit">${_esc(s['sendCode']!)}</button></form>');
+  }
+  body.write('<a class="back" href="/">${_esc(s['back']!)}</a>');
+  return _page(body.toString(), '', lang: lang);
+}
+
+String signupCodePage({
+  required String lang,
+  required String phone,
+  String name = '',
+  String? error,
+  bool wait = false,
+}) {
+  final s = _stringsFor(lang);
+  final masked = _esc(maskPhone(phone));
+  final hint = s['codeHint']!.replaceAll('{phone}', masked);
+  return _page(
+    '<h1>${_esc(s['codeTitle']!)}</h1>\n<p>$hint</p>\n'
+        '<form method="post" action="/signup/verify"${error != null ? ' class="bad"' : ''}>'
+        '<input class="hide" type="text" name="phone" value="${_esc(phone)}">'
+        '<input class="hide" type="text" name="name" value="${_esc(name)}">'
+        '<input id="c" type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" '
+        'pattern="[0-9]{6}" placeholder="${_esc(s['codePlaceholder']!)}" autofocus required>'
+        '<div class="err" role="alert">${_esc(error ?? '')}</div>'
+        '<button type="submit">${_esc(s['enter']!)}</button></form>'
+        '<form class="again" method="post" action="/signup/resend"${wait ? ' data-wait="1"' : ''}>'
+        '<input class="hide" type="text" name="phone" value="${_esc(phone)}">'
+        '<button class="link" type="submit">${_esc(s['resend']!)}</button></form>'
+        '<a class="back" href="/">${_esc(s['back']!)}</a>',
+    '',
+    lang: lang,
+  );
+}
+
+String maskPhone(String phone) {
+  if (phone.length < 8) return '***';
+  return '${phone.substring(0, 4)}***${phone.substring(phone.length - 4)}';
 }

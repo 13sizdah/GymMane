@@ -8,6 +8,8 @@ import 'package:crypto/crypto.dart';
 
 import 'config.dart';
 import 'media_store.dart';
+import 'signup.dart';
+import 'sms.dart';
 import 'phone_sync.dart';
 import 'pages.dart';
 import 'state_store.dart';
@@ -71,18 +73,23 @@ class Space {
 }
 
 class GymManeServer {
-  GymManeServer(this.config);
+  GymManeServer(this.config, {this.smsFactory});
 
   final Config config;
+  final SmsTransport Function(SmsConfig)? smsFactory;
   final List<Space> spaces = [];
+  UserStore? _users;
+  SignupService? _signup;
   HttpServer? _http;
+
+  bool get signupEnabled => _signup != null;
 
   static const _maxState = 64 * 1024 * 1024;
   static const _maxMedia = 80 * 1024 * 1024;
 
   int get port => _http?.port ?? config.port;
 
-  bool get shared => config.people.isNotEmpty;
+  bool get shared => config.people.isNotEmpty || (_users?.all.isNotEmpty ?? false) || signupEnabled;
 
   Space? spaceOf(String name) {
     for (final s in spaces) {
@@ -92,6 +99,14 @@ class GymManeServer {
   }
 
   Future<void> start() async {
+    await Directory(config.dataDir).create(recursive: true);
+    final users = UserStore(File('${config.dataDir}/users.json'));
+    await users.load();
+    _users = users;
+    final sms = config.sms;
+    _signup = config.signupEnabled && sms != null
+        ? SignupService(users: users, sms: (smsFactory ?? MelliPayamakSms.new)(sms), maxUsers: config.maxUsers)
+        : null;
     spaces
       ..clear()
       ..addAll(await _layout());
@@ -113,45 +128,53 @@ class GymManeServer {
   }
 
   Future<List<Space>> _layout() async {
-    if (!shared) {
-      return [
-        Space(
-            person: null,
-            dataDir: config.dataDir,
-            syncDir: config.syncDir,
-            password: config.password,
-            keepDays: config.keepDays),
-      ];
-    }
-    final taken = {'api', 'index.html'};
-    final web = Directory(config.webDir);
-    if (await web.exists()) {
-      await for (final e in web.list()) {
-        taken.add(e.uri.pathSegments.lastWhere((p) => p.isNotEmpty).toLowerCase());
+    final out = <Space>[];
+    if (config.people.isEmpty) {
+      out.add(Space(
+          person: null,
+          dataDir: config.dataDir,
+          syncDir: config.syncDir,
+          password: config.password,
+          keepDays: config.keepDays));
+    } else {
+      final taken = {'api', 'index.html', 'signup'};
+      final web = Directory(config.webDir);
+      if (await web.exists()) {
+        await for (final e in web.list()) {
+          taken.add(e.uri.pathSegments.lastWhere((p) => p.isNotEmpty).toLowerCase());
+        }
+      }
+      for (final p in config.people) {
+        if (taken.contains(p.name)) {
+          throw FormatException('"${p.label}" cannot be a name in GYMMANE_PEOPLE, pick another one.');
+        }
+      }
+      await Directory(config.dataDir).create(recursive: true);
+      final mark = File('${config.dataDir}/owner.txt');
+      var owner = await mark.exists() ? (await mark.readAsString()).trim() : '';
+      if (owner.isEmpty) {
+        owner = config.people.first.name;
+        await mark.writeAsString(owner, flush: true);
+      }
+      Space at(Person p, String dir, String? sync) => Space(
+          person: p, dataDir: dir, syncDir: sync, password: p.password ?? config.password, keepDays: config.keepDays);
+      for (final p in config.people) {
+        out.add(p.name == owner
+            ? at(p, config.dataDir, config.syncDir)
+            : at(p, '${config.dataDir}/people/${p.name}',
+                config.syncDir == null ? null : '${config.dataDir}/people/${p.name}/sync'));
       }
     }
-    for (final p in config.people) {
-      if (taken.contains(p.name)) {
-        throw FormatException('"${p.label}" cannot be a name in GYMMANE_PEOPLE, pick another one.');
-      }
+    for (final u in _users?.all ?? const <User>[]) {
+      final dir = '${config.dataDir}/people/${u.slug}';
+      out.add(Space(
+          person: Person(u.slug, u.name, u.secret, phone: u.phone),
+          dataDir: dir,
+          syncDir: config.syncDir == null ? null : '$dir/sync',
+          password: u.secret,
+          keepDays: config.keepDays));
     }
-    await Directory(config.dataDir).create(recursive: true);
-    final mark = File('${config.dataDir}/owner.txt');
-    var owner = await mark.exists() ? (await mark.readAsString()).trim() : '';
-    if (owner.isEmpty) {
-      owner = config.people.first.name;
-      await mark.writeAsString(owner, flush: true);
-    }
-    Space at(Person p, String dir, String? sync) => Space(
-        person: p, dataDir: dir, syncDir: sync, password: p.password ?? config.password, keepDays: config.keepDays);
-    return [
-      for (final p in config.people)
-        if (p.name == owner)
-          at(p, config.dataDir, config.syncDir)
-        else
-          at(p, '${config.dataDir}/people/${p.name}',
-              config.syncDir == null ? null : '${config.dataDir}/people/${p.name}/sync'),
-    ];
+    return out;
   }
 
   Future<void> _handle(HttpRequest req) async {
@@ -180,6 +203,9 @@ class GymManeServer {
 
   Future<void> _route(HttpRequest req, String path) async {
     final res = req.response;
+    if (signupEnabled && (path == '/signup' || path.startsWith('/signup/'))) {
+      return _signupRoute(req, path);
+    }
     final parts = path.split('/').where((p) => p.isNotEmpty).toList();
     final space = parts.isEmpty ? null : spaceOf(parts.first.toLowerCase());
     if (space == null) {
@@ -192,6 +218,7 @@ class GymManeServer {
         res.headers.set(HttpHeaders.locationHeader, '/');
         return;
       }
+      if (config.people.isEmpty) return _serve(req, spaces.first, '/');
       if (req.method != 'GET' && req.method != 'HEAD') {
         res.statusCode = HttpStatus.methodNotAllowed;
         return;
@@ -199,7 +226,10 @@ class GymManeServer {
       res.headers
         ..contentType = ContentType.html
         ..set('cache-control', 'no-cache');
-      if (req.method == 'GET') res.write(pickerPage([for (final s in spaces) s.person!]));
+      if (req.method == 'GET') {
+        res.write(pickerPage([for (final s in spaces) if (s.person != null) s.person!],
+            signup: signupEnabled, lang: _lang(req)));
+      }
       return;
     }
     final cut = path.indexOf('/', 1);
@@ -219,9 +249,11 @@ class GymManeServer {
     if (rest == '/logout') {
       _setCookie(req, space, '', 0);
       res.statusCode = HttpStatus.seeOther;
+      final phone = space.person?.phone;
       res.headers
         ..set('cache-control', 'no-store')
-        ..set(HttpHeaders.locationHeader, shared ? '/' : space.base);
+        ..set(HttpHeaders.locationHeader,
+            phone != null ? '/signup?phone=${Uri.encodeComponent(phone)}' : (shared ? '/' : space.base));
       return;
     }
     if (!_authorized(req, space)) {
@@ -232,7 +264,7 @@ class GymManeServer {
         res.statusCode = HttpStatus.unauthorized;
         return;
       }
-      return _loginPage(res, space);
+      return _loginPage(req, res, space);
     }
     if (rest.startsWith('/api/')) {
       res.headers.set('cache-control', 'no-store');
@@ -241,14 +273,21 @@ class GymManeServer {
     await _static(req, rest, space);
   }
 
-  void _loginPage(HttpResponse res, Space space, {bool wrong = false}) {
+  void _loginPage(HttpRequest req, HttpResponse res, Space space, {bool wrong = false}) {
     final wait = space.locked;
     res.statusCode = wait ? HttpStatus.tooManyRequests : (wrong ? HttpStatus.unauthorized : HttpStatus.ok);
     res.headers
       ..contentType = ContentType.html
       ..set('cache-control', 'no-store');
     res.write(loginPage(
-        action: '${space.base}login', person: space.person, wrong: wrong && !wait, wait: wait, shared: shared));
+        action: '${space.base}login',
+        person: space.person,
+        wrong: wrong && !wait,
+        wait: wait,
+        shared: shared,
+        signup: signupEnabled,
+        phone: space.person?.phone,
+        lang: _lang(req)));
   }
 
   Future<void> _login(HttpRequest req, Space space) async {
@@ -259,11 +298,11 @@ class GymManeServer {
       given = Uri.splitQueryString(utf8.decode(bytes ?? const []))['password'] ?? '';
     } catch (_) {}
     final pass = space.password;
-    if (pass != null && space.locked) return _loginPage(res, space);
+    if (pass != null && space.locked) return _loginPage(req, res, space);
     if (pass != null && !_same(given, pass)) {
       space.failed();
       await Future<void>.delayed(const Duration(milliseconds: 800));
-      return _loginPage(res, space, wrong: true);
+      return _loginPage(req, res, space, wrong: true);
     }
     if (pass != null) _setCookie(req, space, space.token!, 400 * 24 * 3600);
     res.statusCode = HttpStatus.seeOther;
@@ -436,6 +475,109 @@ class GymManeServer {
     'bin': 'application/octet-stream',
     'frag': 'application/octet-stream',
   };
+
+  Future<void> _signupRoute(HttpRequest req, String path) async {
+    final res = req.response;
+    final lang = _lang(req);
+    final service = _signup;
+    if (service == null) {
+      res.statusCode = HttpStatus.notFound;
+      return;
+    }
+    if (path == '/signup') {
+      if (req.method != 'GET') {
+        res.statusCode = HttpStatus.methodNotAllowed;
+        return;
+      }
+      return _sendHtml(res,
+          signupPhonePage(lang: lang, phone: req.uri.queryParameters['phone'], name: req.uri.queryParameters['name']));
+    }
+    if (req.method != 'POST') {
+      res.statusCode = HttpStatus.seeOther;
+      res.headers.set(HttpHeaders.locationHeader, '/signup');
+      return;
+    }
+    final form = await _form(req);
+    final phone = form['phone'] ?? '';
+    final name = form['name'] ?? '';
+    if (path == '/signup/request' || path == '/signup/resend') {
+      final result = await service.request(phone, _ip(req), template: config.smsTemplate);
+      if (!result.ok) {
+        final error = signupErrorText(lang, result.error!.id);
+        return _sendHtml(res, signupPhonePage(lang: lang, error: error, phone: phone, name: name));
+      }
+      return _sendHtml(res, signupCodePage(lang: lang, phone: result.phone!, name: name));
+    }
+    if (path == '/signup/verify') {
+      final result = service.verify(phone, form['code'] ?? '');
+      if (!result.ok) {
+        final error = signupErrorText(lang, result.error!.id);
+        if (result.error == SignupError.phone) {
+          return _sendHtml(res, signupPhonePage(lang: lang, error: error, phone: phone, name: name));
+        }
+        return _sendHtml(res, signupCodePage(lang: lang, phone: phone, name: name, error: error));
+      }
+      final user = result.user ?? await _users!.create(result.phone!, name);
+      final space = await _ensureUserSpace(user);
+      _setCookie(req, space, space.token!, 400 * 24 * 3600);
+      res.statusCode = HttpStatus.seeOther;
+      res.headers
+        ..set('cache-control', 'no-store')
+        ..set(HttpHeaders.locationHeader, space.base);
+      return;
+    }
+    res.statusCode = HttpStatus.seeOther;
+    res.headers.set(HttpHeaders.locationHeader, '/signup');
+  }
+
+  Future<Space> _ensureUserSpace(User user) async {
+    final existing = spaceOf(user.slug);
+    if (existing != null) return existing;
+    final dir = '${config.dataDir}/people/${user.slug}';
+    final space = Space(
+        person: Person(user.slug, user.name, user.secret, phone: user.phone),
+        dataDir: dir,
+        syncDir: config.syncDir == null ? null : '$dir/sync',
+        password: user.secret,
+        keepDays: config.keepDays);
+    await space.start();
+    spaces.add(space);
+    await _users!.touch(user);
+    return space;
+  }
+
+  Future<Map<String, String>> _form(HttpRequest req) async {
+    final bytes = await _body(req, 16 * 1024);
+    if (bytes == null) return const {};
+    try {
+      return Uri.splitQueryString(utf8.decode(bytes));
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  String _ip(HttpRequest req) {
+    final forwarded = req.headers.value('x-forwarded-for');
+    if (forwarded != null && forwarded.trim().isNotEmpty) {
+      return forwarded.split(',').first.trim();
+    }
+    return req.connectionInfo?.remoteAddress.address ?? 'unknown';
+  }
+
+  String _lang(HttpRequest req) {
+    final header = (req.headers.value('accept-language') ?? '').toLowerCase();
+    if (header.startsWith('fa') || header.contains(',fa')) return 'fa';
+    if (header.startsWith('es') || header.contains(',es')) return 'es';
+    return 'en';
+  }
+
+  void _sendHtml(HttpResponse res, String html, {int status = HttpStatus.ok}) {
+    res.statusCode = status;
+    res.headers
+      ..contentType = ContentType.html
+      ..set('cache-control', 'no-store');
+    res.write(html);
+  }
 
   Future<void> _static(HttpRequest req, String path, Space? space) async {
     final res = req.response;

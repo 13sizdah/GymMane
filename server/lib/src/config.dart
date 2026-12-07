@@ -1,11 +1,14 @@
 import 'dart:io';
 
+import 'sms.dart';
+
 class Person {
-  const Person(this.name, this.label, this.password);
+  const Person(this.name, this.label, this.password, {this.phone});
 
   final String name;
   final String label;
   final String? password;
+  final String? phone;
 
   String get display => label;
 
@@ -40,6 +43,10 @@ class Config {
     required this.password,
     required this.keepDays,
     this.people = const [],
+    this.signup = false,
+    this.sms,
+    this.smsTemplate = defaultSmsTemplate,
+    this.maxUsers = 50,
   });
 
   final int port;
@@ -50,6 +57,14 @@ class Config {
   final String? password;
   final int keepDays;
   final List<Person> people;
+  final bool signup;
+  final SmsConfig? sms;
+  final String smsTemplate;
+  final int maxUsers;
+
+  static const defaultSmsTemplate = 'کد ورود GymMane: {code} (۲ دقیقه اعتبار)';
+
+  bool get signupEnabled => signup && (sms?.configured ?? false);
 
   factory Config.fromEnvironment([Map<String, String>? env]) {
     final e = env ?? Platform.environment;
@@ -61,6 +76,20 @@ class Config {
     final here = File(Platform.resolvedExecutable).parent.path;
     final data = read('GYMMANE_DATA') ?? '$here${Platform.pathSeparator}data';
     final sync = read('GYMMANE_SYNC');
+    final signup = _flag(read('GYMMANE_SIGNUP'));
+    final sms = signup
+        ? SmsConfig(
+            username: read('GYMMANE_SMS_USERNAME') ?? '',
+            password: read('GYMMANE_SMS_PASSWORD') ?? '',
+            from: read('GYMMANE_SMS_FROM') ?? '',
+            endpoint: read('GYMMANE_SMS_ENDPOINT') ?? SmsConfig.defaultEndpoint,
+            dry: _flag(read('GYMMANE_SMS_DRY')),
+          )
+        : null;
+    if (signup && sms != null && !sms.configured) {
+      throw const FormatException(
+          'GYMMANE_SIGNUP is on but GYMMANE_SMS_USERNAME, GYMMANE_SMS_PASSWORD and GYMMANE_SMS_FROM are missing.');
+    }
     return Config(
       port: int.tryParse(read('GYMMANE_PORT') ?? read('PORT') ?? '') ?? 8080,
       host: read('GYMMANE_HOST') ?? '0.0.0.0',
@@ -70,7 +99,16 @@ class Config {
       password: read('GYMMANE_PASSWORD'),
       keepDays: int.tryParse(read('GYMMANE_KEEP_DAYS') ?? '') ?? 30,
       people: parsePeople(read('GYMMANE_PEOPLE')),
+      signup: signup,
+      sms: sms,
+      smsTemplate: read('GYMMANE_SMS_TEXT') ?? defaultSmsTemplate,
+      maxUsers: int.tryParse(read('GYMMANE_SIGNUP_MAX') ?? '') ?? 50,
     );
+  }
+
+  static bool _flag(String? value) {
+    final v = value?.toLowerCase();
+    return v == '1' || v == 'on' || v == 'yes' || v == 'true';
   }
 
   static List<Person> parsePeople(String? text) {
