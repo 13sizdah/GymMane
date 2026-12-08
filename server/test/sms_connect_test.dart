@@ -106,8 +106,8 @@ void main() {
         lastText = form['text'];
         lastRecipient = form['to'];
         req.response.write('{"Value":"12345","RetStatus":1,"StrRetStatus":"Ok"}');
-      } else if (path.endsWith('GetDelivery')) {
-        req.response.write('{"Value":"delivered","RetStatus":1,"StrRetStatus":"Ok"}');
+      } else if (path.endsWith('GetDeliveries')) {
+        req.response.write('{"Value":"1","RetStatus":1,"StrRetStatus":"Ok"}');
       } else {
         req.response.statusCode = 404;
       }
@@ -163,7 +163,7 @@ void main() {
     final (delivery, deliveryPage, _) = await call('GET', '/admin/sms/delivery?recId=12345',
         headers: {'cookie': admin, 'accept-language': 'fa'});
     expect(delivery, 200);
-    expect(deliveryPage, contains('delivered'));
+    expect(deliveryPage, contains('رسیده به گوشی'));
   });
 
   test('sign-up uses the approved pattern when one is set', () async {
@@ -191,6 +191,15 @@ void main() {
     expect(patternBodyId, '4242');
     expect(patternTo, '09350000123');
     expect(patternText, matches(RegExp(r'^\d{6}$')));
+
+    final (_, afterPattern, _) = await call('GET', '/admin/sms',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    final (tested, _, _) = await call('POST', '/admin/sms/test',
+        body: Uri(queryParameters: {'csrf': csrfOf(afterPattern), 'phone': '09350000123'}).query,
+        headers: {'cookie': admin});
+    expect(tested, 303);
+    expect(patternText, '123456', reason: 'the admin test goes through the pattern too');
+    expect(patternBodyId, '4242');
   });
 
   test('API codes like -109 are translated for the admin', () async {

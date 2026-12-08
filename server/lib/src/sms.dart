@@ -46,7 +46,7 @@ class SmsConfig {
   }
 
   String get creditEndpoint => '${_base}GetCredit';
-  String get deliveryEndpoint => '${_base}GetDelivery';
+  String get deliveryEndpoint => '${_base}GetDeliveries';
   String get patternEndpoint => '${_base}BaseServiceNumber';
 
   Map<String, String> patternPayload(String to, String code) => {
@@ -105,6 +105,14 @@ class MelliPayamakSms implements SmsTransport {
       stderr.writeln('[sms] rejected: ${parsed.error}');
       return SmsResult.fail(parsed.error ?? 'rejected');
     }
+    return SmsResult.ok(parsed.value);
+  }
+
+  Future<SmsResult> sendPattern(String to, String code) async {
+    if (!config.patternMode) return const SmsResult.fail('-5');
+    final parsed = await _post(config.patternEndpoint, config.patternPayload(to, code));
+    if (parsed == null) return const SmsResult.fail('network');
+    if (!parsed.ok) return SmsResult.fail(parsed.error ?? 'rejected');
     return SmsResult.ok(parsed.value);
   }
 

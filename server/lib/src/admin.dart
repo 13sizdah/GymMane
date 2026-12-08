@@ -305,10 +305,16 @@ class Admin {
     if (cfg == null || !smsReady()) return _redirect(res, '/admin/sms', err: 'smsMissing');
     final sender = smsFactory(cfg);
     final message = 'Gym+ admin test · ${DateTime.now().toIso8601String()}';
-    final result = sender is MelliPayamakSms
-        ? await sender.sendTest(phone, message)
-        : await sender.send(phone, message);
-    smsLog.add(phone, result.ok, result.error, purpose: 'admin test', recId: result.value);
+    final SmsResult result;
+    if (sender is MelliPayamakSms && cfg.patternMode) {
+      result = await sender.sendPattern(phone, '123456');
+    } else if (sender is MelliPayamakSms) {
+      result = await sender.sendTest(phone, message);
+    } else {
+      result = await sender.send(phone, message);
+    }
+    smsLog.add(phone, result.ok, result.error,
+        purpose: cfg.patternMode ? 'admin test (pattern)' : 'admin test', recId: result.value);
     audit.add(admin: _me!.username, action: 'sms test', target: phone, ip: ipOf(req));
     return _redirect(res, '/admin/sms', ok: result.ok ? 'sent' : 'failed', err: result.ok ? null : 'failed');
   }
@@ -1014,9 +1020,37 @@ ${_flash(lang)}
 
   String _deliveryText(String? status, String lang) {
     if (status == null) return '—';
-    if (status == '0') return lang == 'fa' ? 'تحویل شد' : 'Delivered';
-    if (status == '1') return lang == 'fa' ? 'تحویل نشد' : 'Not delivered';
-    return status;
+    final fa = {
+      '0': 'ارسال شده به مخابرات',
+      '1': 'رسیده به گوشی',
+      '2': 'نرسیده به گوشی',
+      '3': 'خطای مخابراتی',
+      '5': 'نامشخص',
+      '8': 'رسیده به مخابرات',
+      '16': 'نرسیده به مخابرات',
+      '35': 'لیست سیاه',
+      '100': 'نامشخص',
+      '200': 'ارسال شده',
+      '300': 'فیلتر شده',
+      '400': 'در لیست ارسال',
+      '500': 'وضعیت پذیرفته نشد',
+    };
+    final en = {
+      '0': 'Sent to telecom',
+      '1': 'Delivered to the phone',
+      '2': 'Not delivered',
+      '3': 'Telecom error',
+      '5': 'Unknown',
+      '8': 'Reached the telecom',
+      '16': 'Not reached the telecom',
+      '35': 'Blacklist',
+      '100': 'Unknown',
+      '200': 'Sent',
+      '300': 'Filtered',
+      '400': 'Queued',
+      '500': 'Status not accepted',
+    };
+    return (lang == 'fa' ? fa : en)[status] ?? status;
   }
 
   Future<String> _smsPage(String lang, Map<String, String> q) async {
@@ -1071,6 +1105,7 @@ ${_flash(lang)}
   <p class="muted" style="font-size:11.5px;margin:8px 0 0">${_esc(s['smsHint']!)}</p>
   <p class="muted" style="font-size:11.5px;margin:4px 0 0">${_esc(s['apiKeyHint']!)}</p>
 </div>
+${cfg?.patternMode == true ? '<div class="note">${_esc(s['patternModeNote']!)}</div>' : ''}
 <div class="card">
   <h3 style="margin-top:0">${_esc(s['smsTest']!)}</h3>
   <form method="post" action="/admin/sms/test" class="inline">
@@ -1459,6 +1494,7 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'back': 'بازگشت',
           'smsHint': 'اعتبارنامه از پنل ملی پیامک (بخش وب‌سرویس) گرفته می‌شود؛ رمز فقط روی سرور ذخیره می‌شود و نمایش داده نمی‌شود.',
           'smsPattern': 'کد پترن',
+          'patternModeNote': 'حالت پترن فعال است: متن پیامک از الگوی تأییدشدهٔ پنل ملی‌پیامک می‌آید و فقط کد (۱۲۳۴۵۶ در تست) به‌عنوان متغیر ارسال می‌شود.',
           'apiKeyHint': 'اگر خطای ۱۰۹/۱۱۰ گرفتی: IP سرور را در پنل ملی پیامک مجاز کن و در فیلد رمز، APIKey پنل را بگذار.',
           'signup': 'ثبت‌نام',
           'openSignup': 'ثبت‌نام باز باشد',
@@ -1626,6 +1662,7 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'back': 'Back',
           'smsHint': 'Credentials come from the Melli Payamak panel (web service section). The password is stored on the server only and never shown.',
           'smsPattern': 'Pattern id',
+          'patternModeNote': 'Pattern mode is on: the text comes from the approved pattern in Melli Payamak and only the code (123456 in a test) is sent as the variable.',
           'apiKeyHint': 'On error 109/110: allow the server IP in the Melli Payamak panel and put the panel APIKey in the password field.',
           'signup': 'Sign-up',
           'openSignup': 'Sign-up open',
