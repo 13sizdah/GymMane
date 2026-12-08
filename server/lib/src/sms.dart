@@ -33,13 +33,40 @@ class SmsConfig {
         'text': text,
         'isflash': 'false',
       };
+
+  String get _base {
+    if (endpoint.endsWith('/')) return endpoint;
+    final cut = endpoint.lastIndexOf('/');
+    return cut < 0 ? endpoint : endpoint.substring(0, cut + 1);
+  }
+
+  String get creditEndpoint => '${_base}GetCredit';
+  String get deliveryEndpoint => '${_base}GetDelivery';
 }
 
 class SmsResult {
-  const SmsResult.ok() : ok = true, error = null;
-  const SmsResult.fail(this.error) : ok = false;
+  const SmsResult.ok([this.value]) : ok = true, error = null;
+
+  const SmsResult.fail(this.error, {this.value}) : ok = false;
 
   final bool ok;
+  final String? error;
+  final String? value;
+}
+
+class SmsProbe {
+  const SmsProbe({required this.ok, this.credit, this.error});
+
+  final bool ok;
+  final num? credit;
+  final String? error;
+}
+
+class SmsDelivery {
+  const SmsDelivery({required this.ok, this.status, this.error});
+
+  final bool ok;
+  final String? status;
   final String? error;
 }
 
@@ -54,83 +81,100 @@ class MelliPayamakSms implements SmsTransport {
       stderr.writeln('[sms dry] $to: $text');
       return const SmsResult.ok();
     }
+    final parsed = await _post(config.endpoint, config.payload(to, text));
+    if (parsed == null) return const SmsResult.fail('network');
+    if (!parsed.ok) {
+      stderr.writeln('[sms] rejected: ${parsed.error}');
+      return SmsResult.fail(parsed.error ?? 'rejected');
+    }
+    return SmsResult.ok(parsed.value);
+  }
+
+  Future<SmsProbe> probe() async {
+    if (config.dry) return const SmsProbe(ok: true);
+    if (!config.configured) return const SmsProbe(ok: false, error: 'not configured');
+    final parsed = await _post(config.creditEndpoint, {
+      'username': config.username,
+      'password': config.password,
+    });
+    if (parsed == null) return const SmsProbe(ok: false, error: 'network');
+    if (!parsed.ok) return SmsProbe(ok: false, error: parsed.error ?? 'rejected');
+    return SmsProbe(ok: true, credit: num.tryParse(parsed.value ?? '') ?? 0);
+  }
+
+  Future<SmsDelivery> delivery(String recId) async {
+    if (config.dry) return const SmsDelivery(ok: false, error: 'dry');
+    final parsed = await _post(config.deliveryEndpoint, {
+      'username': config.username,
+      'password': config.password,
+      'recId': recId,
+    });
+    if (parsed == null) return const SmsDelivery(ok: false, error: 'network');
+    if (!parsed.ok) return SmsDelivery(ok: false, error: parsed.error ?? 'rejected');
+    return SmsDelivery(ok: true, status: parsed.value);
+  }
+
+  Future<num?> credit() async => (await probe()).credit;
+
+  Future<_Parsed?> _post(String url, Map<String, String> payload) async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
     try {
-      final req = await client.postUrl(Uri.parse(config.endpoint));
+      final req = await client.postUrl(Uri.parse(url));
       req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
-      req.write(Uri(queryParameters: config.payload(to, text)).query);
+      req.write(Uri(queryParameters: payload).query);
       final res = await req.close().timeout(const Duration(seconds: 20));
       final body = await utf8.decoder.bind(res).join();
       if (res.statusCode != HttpStatus.ok) {
         stderr.writeln('[sms] http ${res.statusCode}');
-        return const SmsResult.fail('http');
+        return _Parsed(ok: false, error: 'http ${res.statusCode}');
       }
-      if (_isSuccess(body)) return const SmsResult.ok();
-      stderr.writeln('[sms] rejected: $body');
-      return const SmsResult.fail('rejected');
+      return _parse(body);
     } on SocketException catch (e) {
       stderr.writeln('[sms] network: ${e.message}');
-      return const SmsResult.fail('network');
+      return const _Parsed(ok: false, error: 'network');
     } on TimeoutException {
       stderr.writeln('[sms] timeout');
-      return const SmsResult.fail('timeout');
+      return const _Parsed(ok: false, error: 'timeout');
     } catch (e) {
       stderr.writeln('[sms] error: $e');
-      return const SmsResult.fail('error');
+      return const _Parsed(ok: false, error: 'error');
     } finally {
       client.close(force: true);
     }
   }
 
-  Future<num?> credit() async {
-    if (config.dry) return null;
-    final base = config.endpoint.endsWith('/')
-        ? config.endpoint
-        : config.endpoint.substring(0, config.endpoint.lastIndexOf('/') + 1);
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 15);
-    try {
-      final req = await client.postUrl(Uri.parse('${base}GetCredit'));
-      req.headers.contentType = ContentType('application', 'x-www-form-urlencoded', charset: 'utf-8');
-      req.write(Uri(queryParameters: {'username': config.username, 'password': config.password}).query);
-      final res = await req.close().timeout(const Duration(seconds: 20));
-      final body = await utf8.decoder.bind(res).join();
-      if (res.statusCode != HttpStatus.ok) return null;
-      final direct = num.tryParse(body.trim());
-      if (direct != null) return direct;
-      final data = jsonDecode(body);
-      if (data is Map) {
-        final value = data['Value'] ?? data['Credit'] ?? data['value'];
-        if (value is num) return value;
-        if (value is String) return num.tryParse(value);
-      }
-    } catch (_) {
-    } finally {
-      client.close(force: true);
-    }
-    return null;
-  }
-
-  static bool _isSuccess(String body) {
+  static _Parsed _parse(String body) {
     final text = body.trim();
-    final asNumber = int.tryParse(text);
-    if (asNumber != null) return asNumber > 0;
-    if (text.toLowerCase() == 'true') return true;
+    final asNumber = num.tryParse(text);
+    if (asNumber != null) {
+      return asNumber > 0 ? _Parsed(ok: true, value: text) : const _Parsed(ok: false, error: 'rejected');
+    }
+    if (text.toLowerCase() == 'true') return const _Parsed(ok: true);
     try {
       final data = jsonDecode(text);
+      if (data is bool) return _Parsed(ok: data);
       if (data is Map) {
         final status = data['RetStatus'] ?? data['retStatus'] ?? data['Status'];
-        if (status is num) return status.toInt() == 1;
-        if (status is String) {
-          final n = int.tryParse(status);
-          if (n != null) return n == 1;
-          return status.toLowerCase() == 'ok';
-        }
-        final value = data['Value'];
-        if (value is num) return value > 0;
-        if (value is String) return (int.tryParse(value) ?? 0) > 0;
+        final value = data['Value'] ?? data['value'];
+        final message = data['StrRetStatus'] ?? data['Message'] ?? data['message'];
+        final ok = switch (status) {
+          num n => n.toInt() == 1,
+          String s => int.tryParse(s) == 1 || s.toLowerCase() == 'ok',
+          _ => value is num ? value > 0 : false,
+        };
+        final text = value?.toString();
+        if (ok) return _Parsed(ok: true, value: text);
+        return _Parsed(ok: false, error: message?.toString() ?? text ?? 'rejected');
       }
-      if (data is bool) return data;
     } catch (_) {}
-    return false;
+    return const _Parsed(ok: false, error: 'unexpected response');
   }
+}
+
+class _Parsed {
+  const _Parsed({required this.ok, this.value, this.error});
+
+  final bool ok;
+  final String? value;
+  final String? error;
 }

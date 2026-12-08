@@ -563,14 +563,100 @@ class ActivityLog {
   }
 }
 
+class SmsStore {
+  SmsStore(this.file, {this.env});
+
+  final File file;
+  final SmsConfig? env;
+
+  String username = '';
+  String password = '';
+  String from = '';
+  String endpoint = SmsConfig.defaultEndpoint;
+  bool _loaded = false;
+
+  bool get panelConfigured =>
+      username.trim().isNotEmpty && password.trim().isNotEmpty && from.trim().isNotEmpty;
+
+  bool get envConfigured => env?.configured ?? false;
+
+  bool get configured => panelConfigured || envConfigured;
+
+  String get source => panelConfigured ? 'panel' : (envConfigured ? 'env' : 'none');
+
+  String get displayUsername => panelConfigured ? username : (env?.username ?? '');
+  String get displayFrom => panelConfigured ? from : (env?.from ?? '');
+  String get displayEndpoint => panelConfigured ? endpoint : (env?.endpoint ?? SmsConfig.defaultEndpoint);
+
+  SmsConfig? get config {
+    if (panelConfigured) {
+      return SmsConfig(
+        username: username.trim(),
+        password: password.trim(),
+        from: from.trim(),
+        endpoint: endpoint.trim().isEmpty ? SmsConfig.defaultEndpoint : endpoint.trim(),
+      );
+    }
+    return envConfigured ? env : null;
+  }
+
+  Future<void> load() async {
+    if (_loaded) return;
+    _loaded = true;
+    if (!await file.exists()) return;
+    try {
+      final data = jsonDecode(await file.readAsString());
+      if (data is Map) {
+        username = data['username'] as String? ?? '';
+        password = data['password'] as String? ?? '';
+        from = data['from'] as String? ?? '';
+        endpoint = (data['endpoint'] as String?)?.trim().isNotEmpty == true
+            ? data['endpoint'] as String
+            : SmsConfig.defaultEndpoint;
+      }
+    } catch (e) {
+      stderr.writeln('[sms] config unreadable: $e');
+    }
+  }
+
+  Future<void> save({
+    required String username,
+    required String from,
+    required String endpoint,
+    String? password,
+  }) async {
+    this.username = username.trim();
+    this.from = from.trim();
+    if (endpoint.trim().isNotEmpty) this.endpoint = endpoint.trim();
+    final pass = password?.trim() ?? '';
+    if (pass.isNotEmpty) this.password = pass;
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(
+      jsonEncode({
+        'username': this.username,
+        'password': this.password,
+        'from': this.from,
+        'endpoint': this.endpoint,
+      }),
+      flush: true,
+    );
+    await tmp.rename(file.path);
+    try {
+      if (!Platform.isWindows) await Process.run('chmod', ['600', file.path]);
+    } catch (_) {}
+  }
+}
+
 class SmsLogEntry {
-  SmsLogEntry({required this.at, required this.phone, required this.ok, this.error, this.purpose = ''});
+  SmsLogEntry({required this.at, required this.phone, required this.ok, this.error, this.purpose = '', this.recId});
 
   final DateTime at;
   final String phone;
   final bool ok;
   final String? error;
   final String purpose;
+  final String? recId;
 
   Map<String, dynamic> toJson() => {
         'ts': at.toUtc().toIso8601String(),
@@ -578,6 +664,7 @@ class SmsLogEntry {
         'ok': ok,
         if (error != null) 'error': error,
         'purpose': purpose,
+        if (recId != null) 'recId': recId,
       };
 }
 
@@ -586,12 +673,12 @@ class SmsLog {
 
   final File file;
 
-  void add(String phone, bool ok, String? error, {String purpose = ''}) {
+  void add(String phone, bool ok, String? error, {String purpose = '', String? recId}) {
     final masked = phone.length < 8 ? '***' : '${phone.substring(0, 4)}***${phone.substring(phone.length - 4)}';
     try {
       file.parent.createSync(recursive: true);
       file.writeAsStringSync(
-          '${jsonEncode(SmsLogEntry(at: DateTime.now(), phone: masked, ok: ok, error: error, purpose: purpose).toJson())}\n',
+          '${jsonEncode(SmsLogEntry(at: DateTime.now(), phone: masked, ok: ok, error: error, purpose: purpose, recId: recId).toJson())}\n',
           mode: FileMode.append,
           flush: true);
     } catch (e) {
@@ -647,7 +734,7 @@ class LoggingSms implements SmsTransport {
   @override
   Future<SmsResult> send(String to, String text) async {
     final result = await inner.send(to, text);
-    log.add(to, result.ok, result.error, purpose: purpose);
+    log.add(to, result.ok, result.error, purpose: purpose, recId: result.value);
     return result;
   }
 }

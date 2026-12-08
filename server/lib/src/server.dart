@@ -107,8 +107,8 @@ class GymManeServer {
   AuditLog? _audit;
   ActivityLog? _activity;
   SmsLog? _smsLog;
-  SmsTransport? _smsSender;
-  MelliPayamakSms? _creditSms;
+  SmsStore? _smsStore;
+
   Timer? _housekeeping;
   HttpServer? _http;
 
@@ -149,17 +149,9 @@ class GymManeServer {
     _activity = ActivityLog(File('${adminDir.path}/activity.json'));
     _smsLog = SmsLog(File('${adminDir.path}/sms.jsonl'));
 
-    final smsConfig = config.sms;
-    if (smsConfig != null && smsConfig.configured) {
-      final sender = smsFactory != null ? smsFactory!(smsConfig) : MelliPayamakSms(smsConfig);
-      _smsSender = sender;
-      if (smsFactory == null) _creditSms = sender as MelliPayamakSms;
-      _signup = SignupService(
-        users: users,
-        sms: LoggingSms(sender, _smsLog!, purpose: 'signup'),
-        maxUsers: settings.maxUsers,
-      );
-    }
+    _smsStore = SmsStore(File('${adminDir.path}/sms.json'), env: config.sms);
+    await _smsStore!.load();
+    _applySms();
 
     spaces
       ..clear()
@@ -181,9 +173,10 @@ class GymManeServer {
         spaces: spaces,
         startedAt: DateTime.now(),
         version: serverVersion,
-        smsSender: _smsSender,
-        smsCredit: _creditSms,
-        smsReady: smsConfig?.configured ?? false,
+        smsStore: _smsStore!,
+        smsFactory: smsFactory ?? MelliPayamakSms.new,
+        smsReady: () => _smsStore!.config?.configured ?? false,
+        onSmsChanged: () async => _applySms(),
         multiAdmin: config.adminMulti,
         onSettingsChanged: () async {
           if (_signup != null && _settings != null) _signup!.maxUsers = _settings!.maxUsers;
@@ -205,6 +198,26 @@ class GymManeServer {
     _http = http;
     http.listen((req) => unawaited(_handle(req)));
     _housekeeping = Timer.periodic(const Duration(minutes: 30), (_) => unawaited(_admin?.housekeeping() ?? Future.value()));
+  }
+
+  SmsConfig? get _smsConfig => _smsStore?.config;
+
+  void _applySms() {
+    final cfg = _smsConfig;
+    final sender = cfg == null || !cfg.configured
+        ? null
+        : (smsFactory != null ? smsFactory!(cfg) : MelliPayamakSms(cfg));
+    if (sender == null) {
+      _signup = null;
+      return;
+    }
+    final transport = LoggingSms(sender, _smsLog!, purpose: 'signup');
+    if (_signup == null) {
+      _signup = SignupService(users: _users!, sms: transport, maxUsers: _settings?.maxUsers ?? config.maxUsers);
+    } else {
+      _signup!.sms = transport;
+      _signup!.maxUsers = _settings?.maxUsers ?? _signup!.maxUsers;
+    }
   }
 
   Future<void> _restart() async {

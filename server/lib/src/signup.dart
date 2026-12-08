@@ -228,7 +228,7 @@ class SignupService {
   }) : clock = clock ?? DateTime.now;
 
   final UserStore users;
-  final SmsTransport sms;
+  SmsTransport sms;
   int maxUsers;
   final DateTime Function() clock;
 

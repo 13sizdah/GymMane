@@ -25,9 +25,10 @@ class Admin {
     required this.spaces,
     required this.startedAt,
     required this.version,
-    required this.smsSender,
-    required this.smsCredit,
+    required this.smsStore,
+    required this.smsFactory,
     required this.smsReady,
+    required this.onSmsChanged,
     required this.multiAdmin,
     required this.onSettingsChanged,
     required this.onRestart,
@@ -47,9 +48,10 @@ class Admin {
   final List<Space> spaces;
   final DateTime startedAt;
   final String version;
-  final SmsTransport? smsSender;
-  final MelliPayamakSms? smsCredit;
-  final bool smsReady;
+  final SmsStore smsStore;
+  final SmsTransport Function(SmsConfig) smsFactory;
+  final bool Function() smsReady;
+  final Future<void> Function() onSmsChanged;
   final bool multiAdmin;
   final Future<void> Function() onSettingsChanged;
   final Future<void> Function() onRestart;
@@ -206,8 +208,10 @@ class Admin {
     if (pending != null && req.method == 'POST') {
       return _pendingAction(req, res, lang, pending.group(1)!, pending.group(2)!);
     }
-    if (path == '/admin/sms' && req.method == 'GET') return _html(res, await _smsPage(lang));
+    if (path == '/admin/sms' && req.method == 'GET') return _html(res, await _smsPage(lang, q));
     if (path == '/admin/sms/test' && req.method == 'POST') return _smsTest(req, res, lang);
+    if (path == '/admin/sms/connect' && req.method == 'POST') return _smsConnect(req, res, lang);
+    if (path == '/admin/sms/delivery' && req.method == 'GET') return _smsDelivery(req, res, lang, q);
     if (path == '/admin/sms/template' && req.method == 'POST') return _smsTemplate(req, res, lang);
     if (path == '/admin/settings' && req.method == 'GET') {
       if (!_owner) return _forbidden(res, lang);
@@ -297,9 +301,9 @@ class Admin {
     if (!_csrfOk(form)) return _forbidden(res, lang, csrf: true);
     final phone = normalizePhone(form['phone'] ?? '');
     if (phone == null) return _redirect(res, '/admin/sms', err: 'phone');
-    final sender = smsSender;
-    if (sender == null || !smsReady) return _redirect(res, '/admin/sms', err: 'smsMissing');
-    final result = await LoggingSms(sender, smsLog, purpose: 'admin test')
+    final cfg = smsStore.config;
+    if (cfg == null || !smsReady()) return _redirect(res, '/admin/sms', err: 'smsMissing');
+    final result = await LoggingSms(smsFactory(cfg), smsLog, purpose: 'admin test')
         .send(phone, 'Gym+ admin test · ${DateTime.now().toIso8601String()}');
     audit.add(admin: _me!.username, action: 'sms test', target: phone, ip: ipOf(req));
     return _redirect(res, '/admin/sms', ok: result.ok ? 'sent' : 'failed', err: result.ok ? null : 'failed');
@@ -315,6 +319,43 @@ class Admin {
     settings.save(settingsFile);
     await onSettingsChanged();
     _redirect(res, '/admin/sms', ok: 'saved');
+  }
+
+  Future<void> _smsConnect(HttpRequest req, HttpResponse res, String lang) async {
+    if (!_owner) return _forbidden(res, lang);
+    final form = await _form(req);
+    if (!_csrfOk(form)) return _forbidden(res, lang, csrf: true);
+    final username = (form['username'] ?? '').trim();
+    final from = (form['from'] ?? '').trim();
+    final endpoint = (form['endpoint'] ?? '').trim();
+    final password = form['password'] ?? '';
+    if (username.isEmpty || from.isEmpty) return _redirect(res, '/admin/sms', err: 'input');
+    if (password.trim().isEmpty && !smsStore.panelConfigured) {
+      return _redirect(res, '/admin/sms', err: 'smsPassword');
+    }
+    await smsStore.save(username: username, from: from, endpoint: endpoint, password: password);
+    await onSmsChanged();
+    audit.add(admin: _me!.username, action: 'sms connect', target: username, ip: ipOf(req));
+    _redirect(res, '/admin/sms', ok: 'saved');
+  }
+
+  Future<void> _smsDelivery(HttpRequest req, HttpResponse res, String lang, Map<String, String> q) async {
+    final s = _strings(lang);
+    final recId = (q['recId'] ?? '').trim();
+    final cfg = smsStore.config;
+    if (recId.isEmpty || cfg == null || !cfg.configured) return _redirect(res, '/admin/sms', err: 'missing');
+    final result = await MelliPayamakSms(cfg).delivery(recId);
+    final text = result.ok ? '${s['deliveryStatus']!}: ${result.status ?? '—'}' : '${s['probeFail']!}: ${result.error ?? ''}';
+    return _html(
+        res,
+        _page(lang, '''
+<h2>${_esc(s['delivery']!)}</h2>
+<div class="card">
+  <p class="muted" style="margin-top:0">${_esc(s['recId']!)}: <b>${_esc(recId)}</b></p>
+  <p class="${result.ok ? '' : 'bad'}">${_esc(text)}</p>
+  <a class="btn ghost" href="/admin/sms">${_esc(s['back']!)}</a>
+</div>
+'''));
   }
 
   Future<void> _userAction(HttpRequest req, HttpResponse res, String lang, String slug, String action) async {
@@ -943,36 +984,63 @@ ${_flash(lang)}
 ''');
   }
 
-  Future<String> _smsPage(String lang) async {
+  Future<String> _smsPage(String lang, Map<String, String> q) async {
     final s = _strings(lang);
-    num? credit;
-    if (smsCredit != null && smsReady) {
-      credit = await smsCredit!.credit();
-    }
-    final logs = smsLog.tail(30);
+    final cfg = smsStore.config;
+    final configured = cfg?.configured ?? false;
+    SmsProbe? probe;
+    if (configured) probe = await MelliPayamakSms(cfg!).probe();
     final rows = StringBuffer();
-    for (final m in logs) {
+    for (final m in smsLog.tail(30)) {
+      final recId = m['recId']?.toString() ?? '';
       rows.write('<tr><td class="muted">${_esc(m['ts']?.toString() ?? '')}</td><td>${_esc(m['phone']?.toString() ?? '')}</td>'
           '<td>${m['ok'] == true ? '✓' : '<span class="bad">✗</span>'}</td><td class="muted">${_esc(m['purpose']?.toString() ?? '')}</td>'
-          '<td class="muted">${_esc(m['error']?.toString() ?? '')}</td></tr>');
+          '<td class="muted">${_esc(recId)}</td><td class="muted">${_esc(m['error']?.toString() ?? '')}</td>'
+          '<td>${recId.isEmpty ? '—' : '<a href="/admin/sms/delivery?recId=${Uri.encodeComponent(recId)}">${_esc(s['delivery']!)}</a>'}</td></tr>');
     }
-    if (rows.isEmpty) rows.write('<tr><td colspan="5" class="muted">${_esc(s['noSms']!)}</td></tr>');
+    if (rows.isEmpty) rows.write('<tr><td colspan="7" class="muted">${_esc(s['noSms']!)}</td></tr>');
+    final source = switch (smsStore.source) {
+      'panel' => s['sourcePanel']!,
+      'env' => s['sourceEnv']!,
+      _ => s['sourceNone']!,
+    };
+    final probeLine = !configured
+        ? ''
+        : probe == null
+            ? ''
+            : probe.ok
+                ? '<p class="muted" style="margin:6px 0 0">${_esc(s['probeOk']!)} · ${_esc(s['smsCredit']!)}: <b>${_esc(probe.credit?.toString() ?? '—')}</b></p>'
+                : '<p class="bad" style="margin:6px 0 0">${_esc(s['probeFail']!)}: ${_esc(probe.error ?? '')}</p>';
     return _page(lang, '''
 <h2>${_esc(s['sms']!)}</h2>
 ${_flash(lang)}
 <div class="grid">
-  <div class="card stat"><span class="muted">${_esc(s['smsStatus']!)}</span><b style="font-size:16px">${smsReady ? '✓' : '—'}</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['smsCredit']!)}</span><b style="font-size:18px">${credit == null ? '—' : _esc(credit.toString())}</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['smsToday']!)}</span><b>${smsLog.sentToday()}</b></div>
-  <div class="card stat"><span class="muted">${_esc(s['smsFailedToday']!)}</span><b>${smsLog.sentToday(ok: false)}</b></div>
+  <div class="card stat"><span class="muted">${_esc(s['smsStatus']!)}</span><b style="font-size:16px">${configured ? '✓' : '—'}</b></div>
+  <div class="card stat"><span class="muted">${_esc(s['smsCredit']!)}</span><b style="font-size:18px">${probe?.ok == true ? _esc(probe!.credit?.toString() ?? '—') : '—'}</b></div>
+  <div class="card stat"><span class="muted">${_esc(s['smsToday']!)}</span><b>${_n(smsLog.sentToday())}</b></div>
+  <div class="card stat"><span class="muted">${_esc(s['smsFailedToday']!)}</span><b>${_n(smsLog.sentToday(ok: false))}</b></div>
+</div>
+<div class="card">
+  <div class="card-head"><h3>${_esc(s['smsConnection']!)}</h3><span class="badge ${configured ? 'ok' : 'off'}">${_esc(configured ? s['connected']! : s['disconnected']!)}</span></div>
+  <p class="muted" style="margin:0 0 10px">${_esc(s['source']!)}: ${_esc(source)} · ${_esc(smsStore.displayUsername)} · ${_esc(s['smsLine']!)} ${_esc(smsStore.displayFrom)}</p>
+  $probeLine
+  <form method="post" action="/admin/sms/connect" class="inline" style="margin-top:12px">
+    <input type="hidden" name="csrf" value="${_csrf()}">
+    <input type="text" name="username" value="${_esc(smsStore.displayUsername)}" placeholder="${_esc(s['smsUsername']!)}" required>
+    <input type="text" name="from" value="${_esc(smsStore.displayFrom)}" placeholder="${_esc(s['smsLine']!)}" required>
+    <input type="password" name="password" placeholder="${_esc(s['smsPassword']!)}" autocomplete="new-password">
+    <input type="text" name="endpoint" value="${_esc(smsStore.displayEndpoint)}" style="min-width:300px" placeholder="${_esc(s['smsEndpoint']!)}">
+    <button>${_esc(s['saveConnect']!)}</button>
+  </form>
+  <p class="muted" style="font-size:11.5px;margin:8px 0 0">${_esc(s['smsHint']!)}</p>
 </div>
 <div class="card">
   <h3 style="margin-top:0">${_esc(s['smsTest']!)}</h3>
   <form method="post" action="/admin/sms/test" class="inline">
     <input type="hidden" name="csrf" value="${_csrf()}">
     <input type="text" name="phone" placeholder="09123456789">
-    <button ${smsReady ? '' : 'disabled'}>${_esc(s['send']!)}</button>
-    ${smsReady ? '' : '<span class="note">${_esc(s['smsMissing']!)}</span>'}
+    <button ${configured ? '' : 'disabled'}>${_esc(s['send']!)}</button>
+    ${configured ? '' : '<span class="note">${_esc(s['smsMissing']!)}</span>'}
   </form>
 </div>
 <div class="card">
@@ -984,7 +1052,7 @@ ${_flash(lang)}
     <span class="muted" style="font-size:12px">${_esc(s['codeHint']!)}</span>
   </form>
 </div>
-<div class="card" style="overflow:auto"><table><thead><tr><th>${_esc(s['time']!)}</th><th>${_esc(s['phone']!)}</th><th>ok</th><th>${_esc(s['purpose']!)}</th><th>error</th></tr></thead><tbody>$rows</tbody></table></div>
+<div class="card" style="overflow:auto"><table><thead><tr><th>${_esc(s['time']!)}</th><th>${_esc(s['phone']!)}</th><th>ok</th><th>${_esc(s['purpose']!)}</th><th>${_esc(s['recId']!)}</th><th>error</th><th></th></tr></thead><tbody>$rows</tbody></table></div>
 ''');
   }
 
@@ -1334,6 +1402,25 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'purpose': 'کاربرد',
           'noSms': 'هنوز پیامکی ارسال نشده.',
           'smsMissing': 'پیامک تنظیم نشده است.',
+          'smsConnection': 'اتصال ملی پیامک',
+          'connected': 'متصل',
+          'disconnected': 'قطع',
+          'source': 'منبع تنظیمات',
+          'sourcePanel': 'پنل',
+          'sourceEnv': 'تنظیمات سرور (env)',
+          'sourceNone': 'هیچ',
+          'smsLine': 'خط',
+          'smsUsername': 'نام کاربری',
+          'smsPassword': 'رمز پنل (خالی = بدون تغییر)',
+          'smsEndpoint': 'آدرس API',
+          'saveConnect': 'ذخیره و تست اتصال',
+          'probeOk': 'اتصال برقرار است',
+          'probeFail': 'اتصال برقرار نشد',
+          'delivery': 'وضعیت',
+          'deliveryStatus': 'وضعیت تحویل',
+          'recId': 'شناسهٔ پیامک',
+          'back': 'بازگشت',
+          'smsHint': 'اعتبارنامه از پنل ملی پیامک (بخش وب‌سرویس) گرفته می‌شود؛ رمز فقط روی سرور ذخیره می‌شود و نمایش داده نمی‌شود.',
           'signup': 'ثبت‌نام',
           'openSignup': 'ثبت‌نام باز باشد',
           'approval': 'ثبت‌نام‌ها دستی تأیید شوند',
@@ -1480,6 +1567,25 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'purpose': 'Purpose',
           'noSms': 'No SMS yet.',
           'smsMissing': 'SMS is not configured.',
+          'smsConnection': 'Melli Payamak connection',
+          'connected': 'Connected',
+          'disconnected': 'Down',
+          'source': 'Settings source',
+          'sourcePanel': 'Panel',
+          'sourceEnv': 'Server env',
+          'sourceNone': 'None',
+          'smsLine': 'Line',
+          'smsUsername': 'Username',
+          'smsPassword': 'Panel password (blank keeps it)',
+          'smsEndpoint': 'API endpoint',
+          'saveConnect': 'Save and test',
+          'probeOk': 'Connected',
+          'probeFail': 'Connection failed',
+          'delivery': 'Status',
+          'deliveryStatus': 'Delivery status',
+          'recId': 'Message id',
+          'back': 'Back',
+          'smsHint': 'Credentials come from the Melli Payamak panel (web service section). The password is stored on the server only and never shown.',
           'signup': 'Sign-up',
           'openSignup': 'Sign-up open',
           'approval': 'Sign-ups need approval',
