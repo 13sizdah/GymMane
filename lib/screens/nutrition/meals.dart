@@ -406,7 +406,7 @@ class _MealCard extends StatelessWidget {
                     )
                   : FoodPlate(
                       key: ValueKey(shown.length),
-                      items: [for (final e in shown.reversed) (fit.photoForEntry(e), e.name)],
+                      items: [for (final e in shown.reversed) (fit.photoForEntry(e), fit.displayNameOf(e))],
                       size: plate,
                     ),
             ),
@@ -890,7 +890,7 @@ class _EntryRow extends StatelessWidget {
     final food = fit.foodById(entry.foodId);
     final total = entry.total;
     final line = _servingLine(entry, food);
-    final name = entry.name.isEmpty ? t.quickAdd : entry.name;
+    final name = entry.name.isEmpty ? t.quickAdd : fit.displayNameOf(entry);
     return Dismissible(
       key: ValueKey('entry-${entry.id}'),
       direction: DismissDirection.endToStart,
@@ -929,7 +929,7 @@ class _EntryRow extends StatelessWidget {
                     ? Icon(PhosphorIconsBold.lightning, size: 18, color: gc.warn)
                     : fit.batchOfEntry(entry) != null
                         ? FoodPlate(items: _plateOf(fit.batchOfEntry(entry)!.items), size: 46)
-                        : FoodSticker(photo: fit.photoForEntry(entry), name: entry.name, size: 46, tilt: false),
+                        : FoodSticker(photo: fit.photoForEntry(entry), name: fit.displayNameOf(entry), size: 46, tilt: false),
               ),
             ),
             const SizedBox(width: 10),

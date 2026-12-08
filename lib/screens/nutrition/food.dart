@@ -1280,13 +1280,13 @@ class _EntrySheetState extends State<_EntrySheet> {
   Widget build(BuildContext context) {
     final gc = context.gc;
     final e = _live;
-    final name = e.name.isEmpty ? t.quickAdd : e.name;
+    final name = e.name.isEmpty ? t.quickAdd : fit.displayNameOf(e);
     final unit = _unitOf(e.liquid);
     return _sheetFrame(context, [
       if (e.foodId.isNotEmpty)
         _FoodHero(
           photo: fit.photoForEntry(e),
-          name: e.name,
+          name: fit.displayNameOf(e),
           size: 112,
           favId: fit.foodById(e.foodId) == null ? null : e.foodId,
         )

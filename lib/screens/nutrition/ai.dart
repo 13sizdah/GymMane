@@ -95,7 +95,8 @@ class _MealAiSheetState extends State<_MealAiSheet> {
     final today = fit.entriesOn(fit.nutritionDay);
     final eaten = <String>[];
     for (final e in today) {
-      if (!eaten.contains(e.name)) eaten.add(e.name);
+      final n = fit.displayNameOf(e);
+      if (!eaten.contains(n)) eaten.add(n);
     }
     return buildMealAiPrompt(MealAiBrief(
       language: languageNameOf(appLanguage),

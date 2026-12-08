@@ -767,7 +767,7 @@ Future<void> showWaterSheet(BuildContext context) => _sheet<void>(context, (cont
                           Text(fit.waterLabel(e.waterMl), style: AppTheme.f(14, weight: FontWeight.w700, color: gc.text)),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(e.name,
+                            child: Text(fit.displayNameOf(e),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTheme.f(12.5, weight: FontWeight.w600, color: gc.textSecondary)),

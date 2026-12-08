@@ -5,7 +5,7 @@ String _planSummary(MealPlan p) {
   for (final slot in fit.mealSlots) {
     final items = p.itemsOf(slot.meal);
     if (items.isEmpty) continue;
-    lines.add('${mealName(slot.meal)}: ${[for (final e in items) '${e.name} ${_amount(e.shownGrams, e.liquid)}'].join(', ')}');
+    lines.add('${mealName(slot.meal)}: ${[for (final e in items) '${fit.displayNameOf(e)} ${_amount(e.shownGrams, e.liquid)}'].join(', ')}');
   }
   return lines.join('\n');
 }
@@ -443,11 +443,11 @@ class _PlanEditorState extends State<_PlanEditor> {
             padding: const EdgeInsets.fromLTRB(6, 6, 4, 6),
             decoration: BoxDecoration(color: gc.bgRaised2, borderRadius: BorderRadius.circular(16)),
             child: Row(children: [
-              FoodSticker(photo: fit.photoForEntry(e), name: e.name, size: 36, tilt: false, shadow: false),
+              FoodSticker(photo: fit.photoForEntry(e), name: fit.displayNameOf(e), size: 36, tilt: false, shadow: false),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(e.name,
+                  Text(fit.displayNameOf(e),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTheme.f(13.5, weight: FontWeight.w700, color: gc.text)),

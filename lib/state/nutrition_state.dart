@@ -1372,6 +1372,14 @@ mixin NutritionState on FitCore, ToolsState, StatsState {
     return foodById(e.foodId)?.photo ?? '';
   }
 
+  String displayNameOf(FoodEntry e) {
+    if (e.foodId.startsWith(kLibraryPrefix) && FoodLibrary.ready) {
+      final name = FoodLibrary.byId(e.foodId)?.item(appLanguage).name ?? '';
+      if (name.isNotEmpty) return name;
+    }
+    return e.name;
+  }
+
   List<FoodItem> get foodsByUse {
     _cacheStale();
     return _byUse ??= _computeByUse();
