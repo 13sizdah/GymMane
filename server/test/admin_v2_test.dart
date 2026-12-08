@@ -8,7 +8,7 @@ class FakeSms implements SmsTransport {
   final List<(String, String)> sent = [];
 
   @override
-  Future<SmsResult> send(String to, String text) async {
+  Future<SmsResult> send(String to, String text, {String? code}) async {
     sent.add((to, text));
     return const SmsResult.ok();
   }

@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 abstract class SmsTransport {
-  Future<SmsResult> send(String to, String text);
+  Future<SmsResult> send(String to, String text, {String? code});
 }
 
 class SmsConfig {
@@ -12,6 +12,7 @@ class SmsConfig {
     required this.password,
     required this.from,
     this.endpoint = defaultEndpoint,
+    this.patternId = '',
     this.dry = false,
   });
 
@@ -21,9 +22,13 @@ class SmsConfig {
   final String password;
   final String from;
   final String endpoint;
+  final String patternId;
   final bool dry;
 
-  bool get configured => dry || (username.isNotEmpty && password.isNotEmpty && from.isNotEmpty);
+  bool get patternMode => patternId.trim().isNotEmpty;
+
+  bool get configured =>
+      dry || (username.isNotEmpty && password.isNotEmpty && (from.isNotEmpty || patternMode));
 
   Map<String, String> payload(String to, String text) => {
         'username': username,
@@ -42,6 +47,15 @@ class SmsConfig {
 
   String get creditEndpoint => '${_base}GetCredit';
   String get deliveryEndpoint => '${_base}GetDelivery';
+  String get patternEndpoint => '${_base}BaseServiceNumber';
+
+  Map<String, String> patternPayload(String to, String code) => {
+        'username': username,
+        'password': password,
+        'to': to,
+        'text': code,
+        'bodyId': patternId,
+      };
 }
 
 class SmsResult {
@@ -76,17 +90,32 @@ class MelliPayamakSms implements SmsTransport {
   final SmsConfig config;
 
   @override
-  Future<SmsResult> send(String to, String text) async {
+  Future<SmsResult> send(String to, String text, {String? code}) async {
     if (config.dry) {
       stderr.writeln('[sms dry] $to: $text');
       return const SmsResult.ok();
     }
-    final parsed = await _post(config.endpoint, config.payload(to, text));
+    final parsed = config.patternMode
+        ? (code == null || code.isEmpty
+            ? const _Parsed(ok: false, error: '-5')
+            : await _post(config.patternEndpoint, config.patternPayload(to, code)))
+        : await _post(config.endpoint, config.payload(to, text));
     if (parsed == null) return const SmsResult.fail('network');
     if (!parsed.ok) {
       stderr.writeln('[sms] rejected: ${parsed.error}');
       return SmsResult.fail(parsed.error ?? 'rejected');
     }
+    return SmsResult.ok(parsed.value);
+  }
+
+  Future<SmsResult> sendTest(String to, String text) async {
+    if (config.dry) {
+      stderr.writeln('[sms dry test] $to: $text');
+      return const SmsResult.ok();
+    }
+    final parsed = await _post(config.endpoint, config.payload(to, text));
+    if (parsed == null) return const SmsResult.fail('network');
+    if (!parsed.ok) return SmsResult.fail(parsed.error ?? 'rejected');
     return SmsResult.ok(parsed.value);
   }
 
@@ -162,9 +191,14 @@ class MelliPayamakSms implements SmsTransport {
           String s => int.tryParse(s) == 1 || s.toLowerCase() == 'ok',
           _ => value is num ? value > 0 : false,
         };
-        final text = value?.toString();
-        if (ok) return _Parsed(ok: true, value: text);
-        return _Parsed(ok: false, error: message?.toString() ?? text ?? 'rejected');
+        final out = value?.toString();
+        if (ok) return _Parsed(ok: true, value: out);
+        final msg = message?.toString().trim() ?? '';
+        final code = num.tryParse(out ?? '');
+        if (msg.isEmpty || int.tryParse(msg) != null) {
+          if (code != null && code < 0) return _Parsed(ok: false, error: out);
+        }
+        return _Parsed(ok: false, error: msg.isNotEmpty ? msg : (out ?? 'rejected'));
       }
     } catch (_) {}
     return const _Parsed(ok: false, error: 'unexpected response');

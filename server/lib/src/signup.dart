@@ -257,7 +257,7 @@ class SignupService {
     }
     final code = _code();
     final salt = _salt();
-    final sent = await sms.send(phone, template.replaceAll('{code}', code));
+    final sent = await sms.send(phone, template.replaceAll('{code}', code), code: code);
     if (!sent.ok) return const RequestResult.fail(SignupError.send);
     _otps[phone] = _Otp(_hash(code, salt), salt, now.add(codeTtl), now);
     _record(_ipSends, ip, now);

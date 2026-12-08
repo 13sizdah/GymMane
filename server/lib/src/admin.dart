@@ -303,8 +303,12 @@ class Admin {
     if (phone == null) return _redirect(res, '/admin/sms', err: 'phone');
     final cfg = smsStore.config;
     if (cfg == null || !smsReady()) return _redirect(res, '/admin/sms', err: 'smsMissing');
-    final result = await LoggingSms(smsFactory(cfg), smsLog, purpose: 'admin test')
-        .send(phone, 'Gym+ admin test · ${DateTime.now().toIso8601String()}');
+    final sender = smsFactory(cfg);
+    final message = 'Gym+ admin test · ${DateTime.now().toIso8601String()}';
+    final result = sender is MelliPayamakSms
+        ? await sender.sendTest(phone, message)
+        : await sender.send(phone, message);
+    smsLog.add(phone, result.ok, result.error, purpose: 'admin test', recId: result.value);
     audit.add(admin: _me!.username, action: 'sms test', target: phone, ip: ipOf(req));
     return _redirect(res, '/admin/sms', ok: result.ok ? 'sent' : 'failed', err: result.ok ? null : 'failed');
   }
@@ -328,12 +332,14 @@ class Admin {
     final username = (form['username'] ?? '').trim();
     final from = (form['from'] ?? '').trim();
     final endpoint = (form['endpoint'] ?? '').trim();
+    final patternId = (form['patternId'] ?? '').trim();
     final password = form['password'] ?? '';
     if (username.isEmpty || from.isEmpty) return _redirect(res, '/admin/sms', err: 'input');
     if (password.trim().isEmpty && !smsStore.panelConfigured) {
       return _redirect(res, '/admin/sms', err: 'smsPassword');
     }
-    await smsStore.save(username: username, from: from, endpoint: endpoint, password: password);
+    await smsStore.save(
+        username: username, from: from, endpoint: endpoint, password: password, patternId: patternId);
     await onSmsChanged();
     audit.add(admin: _me!.username, action: 'sms connect', target: username, ip: ipOf(req));
     _redirect(res, '/admin/sms', ok: 'saved');
@@ -345,7 +351,9 @@ class Admin {
     final cfg = smsStore.config;
     if (recId.isEmpty || cfg == null || !cfg.configured) return _redirect(res, '/admin/sms', err: 'missing');
     final result = await MelliPayamakSms(cfg).delivery(recId);
-    final text = result.ok ? '${s['deliveryStatus']!}: ${result.status ?? '—'}' : '${s['probeFail']!}: ${result.error ?? ''}';
+    final text = result.ok
+        ? '${s['deliveryStatus']!}: ${_deliveryText(result.status, lang)}'
+        : '${s['probeFail']!}: ${_smsErrorText(result.error ?? '', lang)}';
     return _html(
         res,
         _page(lang, '''
@@ -984,6 +992,33 @@ ${_flash(lang)}
 ''');
   }
 
+  String _smsErrorText(String error, String lang) {
+    if (lang != 'fa') return error;
+    return switch (error.trim()) {
+      '-110' => 'پنل شما APIKey می‌خواهد؛ در فیلد رمز، APIKey را بگذار.',
+      '-109' => 'IP سرور در پنل ملی پیامک مجاز نیست.',
+      '-108' => 'IP سرور مسدود شده است؛ با پشتیبانی تماس بگیر.',
+      '-10' => 'لینک در متن پیامک مجاز نیست.',
+      '-7' => 'خط فرستنده مشکل دارد.',
+      '-6' => 'خطای داخلی سرویس.',
+      '-5' => 'متن یا متغیرهای پترن درست نیست.',
+      '0' => 'نام کاربری یا APIKey اشتباه است.',
+      '2' => 'اعتبار کافی نیست.',
+      '3' => 'محدودیت ارسال روزانه.',
+      '4' => 'حجم درخواست زیاد است.',
+      '5' => 'سرشمارهٔ فرستنده معتبر نیست.',
+      '6' => 'سامانه در حال به‌روزرسانی است.',
+      _ => error,
+    };
+  }
+
+  String _deliveryText(String? status, String lang) {
+    if (status == null) return '—';
+    if (status == '0') return lang == 'fa' ? 'تحویل شد' : 'Delivered';
+    if (status == '1') return lang == 'fa' ? 'تحویل نشد' : 'Not delivered';
+    return status;
+  }
+
   Future<String> _smsPage(String lang, Map<String, String> q) async {
     final s = _strings(lang);
     final cfg = smsStore.config;
@@ -1010,7 +1045,7 @@ ${_flash(lang)}
             ? ''
             : probe.ok
                 ? '<p class="muted" style="margin:6px 0 0">${_esc(s['probeOk']!)} · ${_esc(s['smsCredit']!)}: <b>${_esc(probe.credit?.toString() ?? '—')}</b></p>'
-                : '<p class="bad" style="margin:6px 0 0">${_esc(s['probeFail']!)}: ${_esc(probe.error ?? '')}</p>';
+                : '<p class="bad" style="margin:6px 0 0">${_esc(s['probeFail']!)}: ${_esc(_smsErrorText(probe.error ?? '', lang))}</p>';
     return _page(lang, '''
 <h2>${_esc(s['sms']!)}</h2>
 ${_flash(lang)}
@@ -1022,17 +1057,19 @@ ${_flash(lang)}
 </div>
 <div class="card">
   <div class="card-head"><h3>${_esc(s['smsConnection']!)}</h3><span class="badge ${configured ? 'ok' : 'off'}">${_esc(configured ? s['connected']! : s['disconnected']!)}</span></div>
-  <p class="muted" style="margin:0 0 10px">${_esc(s['source']!)}: ${_esc(source)} · ${_esc(smsStore.displayUsername)} · ${_esc(s['smsLine']!)} ${_esc(smsStore.displayFrom)}</p>
+  <p class="muted" style="margin:0 0 10px">${_esc(s['source']!)}: ${_esc(source)} · ${_esc(smsStore.displayUsername)} · ${_esc(s['smsLine']!)} ${_esc(smsStore.displayFrom)}${smsStore.displayPattern.isNotEmpty ? ' · ${_esc(s['smsPattern']!)} ${_esc(smsStore.displayPattern)}' : ''}</p>
   $probeLine
   <form method="post" action="/admin/sms/connect" class="inline" style="margin-top:12px">
     <input type="hidden" name="csrf" value="${_csrf()}">
     <input type="text" name="username" value="${_esc(smsStore.displayUsername)}" placeholder="${_esc(s['smsUsername']!)}" required>
     <input type="text" name="from" value="${_esc(smsStore.displayFrom)}" placeholder="${_esc(s['smsLine']!)}" required>
     <input type="password" name="password" placeholder="${_esc(s['smsPassword']!)}" autocomplete="new-password">
+    <input type="text" name="patternId" value="${_esc(smsStore.displayPattern)}" placeholder="${_esc(s['smsPattern']!)}" style="width:140px">
     <input type="text" name="endpoint" value="${_esc(smsStore.displayEndpoint)}" style="min-width:300px" placeholder="${_esc(s['smsEndpoint']!)}">
     <button>${_esc(s['saveConnect']!)}</button>
   </form>
   <p class="muted" style="font-size:11.5px;margin:8px 0 0">${_esc(s['smsHint']!)}</p>
+  <p class="muted" style="font-size:11.5px;margin:4px 0 0">${_esc(s['apiKeyHint']!)}</p>
 </div>
 <div class="card">
   <h3 style="margin-top:0">${_esc(s['smsTest']!)}</h3>
@@ -1421,6 +1458,8 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'recId': 'شناسهٔ پیامک',
           'back': 'بازگشت',
           'smsHint': 'اعتبارنامه از پنل ملی پیامک (بخش وب‌سرویس) گرفته می‌شود؛ رمز فقط روی سرور ذخیره می‌شود و نمایش داده نمی‌شود.',
+          'smsPattern': 'کد پترن',
+          'apiKeyHint': 'اگر خطای ۱۰۹/۱۱۰ گرفتی: IP سرور را در پنل ملی پیامک مجاز کن و در فیلد رمز، APIKey پنل را بگذار.',
           'signup': 'ثبت‌نام',
           'openSignup': 'ثبت‌نام باز باشد',
           'approval': 'ثبت‌نام‌ها دستی تأیید شوند',
@@ -1586,6 +1625,8 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'recId': 'Message id',
           'back': 'Back',
           'smsHint': 'Credentials come from the Melli Payamak panel (web service section). The password is stored on the server only and never shown.',
+          'smsPattern': 'Pattern id',
+          'apiKeyHint': 'On error 109/110: allow the server IP in the Melli Payamak panel and put the panel APIKey in the password field.',
           'signup': 'Sign-up',
           'openSignup': 'Sign-up open',
           'approval': 'Sign-ups need approval',

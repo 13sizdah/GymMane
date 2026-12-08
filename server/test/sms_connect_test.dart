@@ -13,6 +13,10 @@ void main() {
   late bool creditOk;
   String? lastText;
   String? lastRecipient;
+  String? patternBodyId;
+  String? patternText;
+  String? patternTo;
+  String? creditOverride;
 
   const adminPassword = 'admin-pass-123';
 
@@ -73,6 +77,10 @@ void main() {
     creditOk = true;
     lastText = null;
     lastRecipient = null;
+    patternBodyId = null;
+    patternText = null;
+    patternTo = null;
+    creditOverride = null;
 
     api = await HttpServer.bind('127.0.0.1', 0);
     endpoint = 'http://127.0.0.1:${api.port}/api/SendSMS/SendSMS';
@@ -82,11 +90,18 @@ void main() {
       final path = req.uri.path;
       req.response.headers.contentType = ContentType.json;
       if (path.endsWith('GetCredit')) {
-        if (creditOk) {
+        if (creditOverride != null) {
+          req.response.write(creditOverride);
+        } else if (creditOk) {
           req.response.write('{"Value":"2500","RetStatus":1,"StrRetStatus":"Ok"}');
         } else {
           req.response.write('{"Value":"-1","RetStatus":0,"StrRetStatus":"Invalid password"}');
         }
+      } else if (path.endsWith('BaseServiceNumber')) {
+        patternBodyId = form['bodyId'];
+        patternText = form['text'];
+        patternTo = form['to'];
+        req.response.write('{"Value":"9999","RetStatus":1,"StrRetStatus":"Ok"}');
       } else if (path.endsWith('SendSMS')) {
         lastText = form['text'];
         lastRecipient = form['to'];
@@ -149,6 +164,54 @@ void main() {
         headers: {'cookie': admin, 'accept-language': 'fa'});
     expect(delivery, 200);
     expect(deliveryPage, contains('delivered'));
+  });
+
+  test('sign-up uses the approved pattern when one is set', () async {
+    server = await boot();
+    final admin = await login();
+    final (_, page, _) = await call('GET', '/admin/sms',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    final (saved, _, _) = await call('POST', '/admin/sms/connect',
+        body: Uri(queryParameters: {
+          'csrf': csrfOf(page),
+          'username': 'panel-user',
+          'password': 'panel-secret',
+          'from': '10001234',
+          'endpoint': endpoint,
+          'patternId': '4242',
+        }).query,
+        headers: {'cookie': admin});
+    expect(saved, 303);
+
+    final (requested, codePage, _) = await call('POST', '/signup/request',
+        body: Uri(queryParameters: {'phone': '09350000123', 'name': 'پترن'}).query,
+        headers: {'accept-language': 'fa'});
+    expect(requested, 200);
+    expect(codePage, contains('کد پیامکی'));
+    expect(patternBodyId, '4242');
+    expect(patternTo, '09350000123');
+    expect(patternText, matches(RegExp(r'^\d{6}$')));
+  });
+
+  test('API codes like -109 are translated for the admin', () async {
+    server = await boot();
+    final admin = await login();
+    final (_, page, _) = await call('GET', '/admin/sms',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    creditOverride = '{"Value":"-109","RetStatus":0}';
+    final (saved, _, _) = await call('POST', '/admin/sms/connect',
+        body: Uri(queryParameters: {
+          'csrf': csrfOf(page),
+          'username': 'panel-user',
+          'password': 'panel-secret',
+          'from': '10001234',
+          'endpoint': endpoint,
+        }).query,
+        headers: {'cookie': admin});
+    expect(saved, 303);
+    final (_, failed, _) = await call('GET', '/admin/sms',
+        headers: {'cookie': admin, 'accept-language': 'fa'});
+    expect(failed, contains('IP سرور در پنل ملی پیامک مجاز نیست.'));
   });
 
   test('a wrong password is reported instead of pretending to connect', () async {

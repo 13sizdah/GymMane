@@ -9,7 +9,7 @@ class FakeSms implements SmsTransport {
   bool fail = false;
 
   @override
-  Future<SmsResult> send(String to, String text) async {
+  Future<SmsResult> send(String to, String text, {String? code}) async {
     sent.add((to, text));
     return fail ? const SmsResult.fail('test') : const SmsResult.ok();
   }

@@ -573,6 +573,7 @@ class SmsStore {
   String password = '';
   String from = '';
   String endpoint = SmsConfig.defaultEndpoint;
+  String patternId = '';
   bool _loaded = false;
 
   bool get panelConfigured =>
@@ -587,6 +588,7 @@ class SmsStore {
   String get displayUsername => panelConfigured ? username : (env?.username ?? '');
   String get displayFrom => panelConfigured ? from : (env?.from ?? '');
   String get displayEndpoint => panelConfigured ? endpoint : (env?.endpoint ?? SmsConfig.defaultEndpoint);
+  String get displayPattern => panelConfigured ? patternId : (env?.patternId ?? '');
 
   SmsConfig? get config {
     if (panelConfigured) {
@@ -595,6 +597,7 @@ class SmsStore {
         password: password.trim(),
         from: from.trim(),
         endpoint: endpoint.trim().isEmpty ? SmsConfig.defaultEndpoint : endpoint.trim(),
+        patternId: patternId.trim(),
       );
     }
     return envConfigured ? env : null;
@@ -613,6 +616,7 @@ class SmsStore {
         endpoint = (data['endpoint'] as String?)?.trim().isNotEmpty == true
             ? data['endpoint'] as String
             : SmsConfig.defaultEndpoint;
+        patternId = data['patternId'] as String? ?? '';
       }
     } catch (e) {
       stderr.writeln('[sms] config unreadable: $e');
@@ -624,10 +628,12 @@ class SmsStore {
     required String from,
     required String endpoint,
     String? password,
+    String patternId = '',
   }) async {
     this.username = username.trim();
     this.from = from.trim();
     if (endpoint.trim().isNotEmpty) this.endpoint = endpoint.trim();
+    this.patternId = patternId.trim();
     final pass = password?.trim() ?? '';
     if (pass.isNotEmpty) this.password = pass;
     await file.parent.create(recursive: true);
@@ -638,6 +644,7 @@ class SmsStore {
         'password': this.password,
         'from': this.from,
         'endpoint': this.endpoint,
+        'patternId': this.patternId,
       }),
       flush: true,
     );
@@ -732,8 +739,8 @@ class LoggingSms implements SmsTransport {
   final String purpose;
 
   @override
-  Future<SmsResult> send(String to, String text) async {
-    final result = await inner.send(to, text);
+  Future<SmsResult> send(String to, String text, {String? code}) async {
+    final result = await inner.send(to, text, code: code);
     log.add(to, result.ok, result.error, purpose: purpose, recId: result.value);
     return result;
   }
