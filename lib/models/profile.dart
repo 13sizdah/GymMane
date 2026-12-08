@@ -1,4 +1,4 @@
-const String kDefaultName = 'InlitX';
+const String kDefaultName = 'Gym+';
 const String kDefaultHandle = 'inlitx';
 
 class Profile {

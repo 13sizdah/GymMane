@@ -100,21 +100,27 @@ class UserStore {
 
   User? byPhoneOrNull(String phone) => byPhone[phone];
 
-  Future<User> create(String phone, String name) async {
-    var slug = _slug();
-    while (taken.contains(slug)) {
-      slug = _slug();
+  Future<User> create(String phone, String name, {String? slug}) async {
+    var chosen = (slug ?? '').trim();
+    if (chosen.isEmpty) {
+      chosen = _slug();
+      while (taken.contains(chosen)) {
+        chosen = _slug();
+      }
+    } else if (taken.contains(chosen)) {
+      throw StateError('slug taken');
     }
+    final resolved = chosen;
     final user = User(
       phone: phone,
       name: _label(name, phone),
-      slug: slug,
+      slug: resolved,
       secret: _secret(),
       createdAt: DateTime.now(),
     );
     byPhone[phone] = user;
-    bySlug[slug] = user;
-    taken.add(slug);
+    bySlug[resolved] = user;
+    taken.add(resolved);
     await save();
     return user;
   }

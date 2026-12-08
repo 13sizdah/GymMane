@@ -284,10 +284,36 @@ void main() {
       expect(users.readAsStringSync(), contains('09123456789'));
     });
 
+    test('a chosen username becomes the space id', () async {
+      final (_, _, _) = await call('POST', '/signup/request',
+          body: Uri(queryParameters: {'phone': '09120000077', 'name': 'دانیال', 'username': 'danial_77'}).query);
+      final code = sms.lastCode;
+      final (status, _, headers) = await call('POST', '/signup/verify',
+          body: Uri(queryParameters: {
+            'phone': '09120000077',
+            'code': code,
+            'name': 'دانیال',
+            'username': 'danial_77',
+          }).query);
+      expect(status, 303);
+      expect(headers.value('location'), '/danial_77/');
+      final users = File('${tmp.path}/data/users.json').readAsStringSync();
+      expect(users, contains('danial_77'));
+      expect(users, contains('دانیال'));
+    });
+
+    test('a name is required before a code is sent', () async {
+      final (status, html, _) = await call('POST', '/signup/request',
+          body: Uri(queryParameters: {'phone': '09120000088'}).query, headers: {'accept-language': 'fa'});
+      expect(status, 200);
+      expect(html, contains('نامت را بنویس'));
+      expect(sms.sent, isEmpty);
+    });
+
     test('the space still opens after a restart, with the same cookie', () async {
-      await call('POST', '/signup/request', body: 'phone=09123456789');
+      await call('POST', '/signup/request', body: 'phone=09123456789&name=Restart');
       final signup = await call('POST', '/signup/verify',
-          body: 'phone=09123456789&code=${sms.lastCode}');
+          body: 'phone=09123456789&code=${sms.lastCode}&name=Restart');
       final location = signup.$3.value('location')!;
       final cookie = signup.$3.value('set-cookie')!.split(';').first;
       final slug = location.split('/')[1];

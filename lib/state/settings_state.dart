@@ -361,6 +361,24 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
     notifyListeners();
   }
 
+  void adoptServerIdentity({String? name, String? id}) {
+    final clean = name?.trim() ?? '';
+    final handle = (id ?? '').trim().replaceAll(RegExp(r'[^A-Za-z0-9_.]'), '');
+    var changed = false;
+    if (clean.isNotEmpty && (profile.name.isEmpty || profile.name == kDefaultName)) {
+      profile.name = clean.length <= 40 ? clean : clean.substring(0, 40);
+      changed = true;
+    }
+    if (handle.isNotEmpty && profile.handle.isEmpty) {
+      profile.handle = handle;
+      changed = true;
+    }
+    if (changed) {
+      _persist();
+      notifyListeners();
+    }
+  }
+
   bool get hasOwnIdentity =>
       profile.handle.isNotEmpty || (profile.name.isNotEmpty && profile.name != kDefaultName);
 

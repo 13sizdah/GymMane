@@ -103,7 +103,8 @@ const _strings = {
     'signupTitle': 'Create your space',
     'signupHint': 'Enter your mobile number and we will text you a code.',
     'phonePlaceholder': '09123456789',
-    'namePlaceholder': 'Name (optional)',
+    'namePlaceholder': 'Name (required)',
+    'usernamePlaceholder': 'Username (english, optional)',
     'sendCode': 'Send the code',
     'back': 'Back',
     'codeTitle': 'Enter the code',
@@ -123,6 +124,8 @@ const _strings = {
     'pendingError': 'Your sign-up is waiting for the admin to approve it.',
     'inviteWrong': 'That invite code is not right.',
     'prefixWrong': 'This phone number cannot sign up.',
+    'nameWrong': 'Write your name so we can set your ID.',
+    'usernameWrong': 'That username is not valid or is taken.',
     'invitePlaceholder': 'Invite code',
     'pendingTitle': 'Waiting for approval',
     'pendingHint': 'Your account was created. The admin will approve it soon.',
@@ -143,7 +146,8 @@ const _strings = {
     'signupTitle': 'ساخت فضای شخصی',
     'signupHint': 'شماره موبایلت را وارد کن تا کد ورود برایت پیامک شود.',
     'phonePlaceholder': '۰۹۱۲۳۴۵۶۷۸۹',
-    'namePlaceholder': 'نام (اختیاری)',
+    'namePlaceholder': 'نام (الزامی)',
+    'usernamePlaceholder': 'آیدی انگلیسی (اختیاری)',
     'sendCode': 'ارسال کد',
     'back': 'بازگشت',
     'codeTitle': 'کد پیامکی',
@@ -163,6 +167,8 @@ const _strings = {
     'pendingError': 'ثبت‌نامت در انتظار تأیید مدیر است.',
     'inviteWrong': 'کد دعوت درست نیست.',
     'prefixWrong': 'این شماره اجازهٔ ثبت‌نام ندارد.',
+    'nameWrong': 'نامت را بنویس تا شناسه‌ات ساخته شود.',
+    'usernameWrong': 'این آیدی معتبر یا آزاد نیست.',
     'invitePlaceholder': 'کد دعوت',
     'pendingTitle': 'در انتظار تأیید',
     'pendingHint': 'حسابت ساخته شد. مدیر به‌زودی تأییدش می‌کند.',
@@ -189,6 +195,8 @@ String signupErrorText(String lang, String id) {
     'pending' => 'pendingError',
     'invite' => 'inviteWrong',
     'prefix' => 'prefixWrong',
+    'name' => 'nameWrong',
+    'username' => 'usernameWrong',
     _ => 'closed',
   };
   return s[key]!;
@@ -269,6 +277,7 @@ String signupPhonePage({
   String? error,
   String? phone,
   String? name,
+  String? username,
   String? invite,
   bool inviteRequired = false,
   bool closed = false,
@@ -285,7 +294,10 @@ String signupPhonePage({
         '<input id="p" type="tel" name="phone" value="${_esc(phone ?? '')}" '
         'placeholder="${_esc(s['phonePlaceholder']!)}" inputmode="numeric" autocomplete="tel" autofocus required>'
         '<input id="n" type="text" name="name" value="${_esc(name ?? '')}" '
-        'placeholder="${_esc(s['namePlaceholder']!)}" autocomplete="name" maxlength="40">'
+        'placeholder="${_esc(s['namePlaceholder']!)}" autocomplete="name" maxlength="40" required>'
+        '<input id="u" type="text" name="username" value="${_esc(username ?? '')}" '
+        'placeholder="${_esc(s['usernamePlaceholder']!)}" autocomplete="username" maxlength="24" '
+        'pattern="[a-z0-9_]{3,24}">'
         '${inviteRequired ? '<input id="i" type="text" name="invite" value="${_esc(invite ?? '')}" placeholder="${_esc(s['invitePlaceholder']!)}" autocomplete="off">' : ''}'
         '<div class="err" role="alert">${_esc(error ?? '')}</div>'
         '<button type="submit">${_esc(s['sendCode']!)}</button></form>');
@@ -298,6 +310,7 @@ String signupCodePage({
   required String lang,
   required String phone,
   String name = '',
+  String username = '',
   String? error,
   bool wait = false,
 }) {

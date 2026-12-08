@@ -526,6 +526,7 @@ class GymManeServer {
         'maintenance': _settings?.maintenance ?? false,
         'features': _settings?.features ?? const <String, bool>{},
         if (space.person != null) 'person': space.person!.display,
+        if (space.person != null) 'id': space.person!.name,
         'sync': sync?.info ?? {'enabled': false},
       });
     }
@@ -635,6 +636,7 @@ class GymManeServer {
             lang: lang,
             phone: req.uri.queryParameters['phone'],
             name: req.uri.queryParameters['name'],
+            username: req.uri.queryParameters['username'],
             invite: req.uri.queryParameters['invite'],
             inviteRequired: settings?.invite.isNotEmpty ?? false,
             announcement: settings?.announcement ?? '',
@@ -649,7 +651,44 @@ class GymManeServer {
     final phone = form['phone'] ?? '';
     final name = form['name'] ?? '';
     final settings = _settings;
+    final username = (form['username'] ?? '').trim().toLowerCase();
     if (path == '/signup/request' || path == '/signup/resend') {
+      if (name.trim().isEmpty) {
+        return _sendHtml(res, signupPhonePage(
+          lang: lang,
+          error: signupErrorText(lang, 'name'),
+          phone: phone,
+          name: name,
+          username: username,
+          invite: form['invite'],
+          inviteRequired: settings?.invite.isNotEmpty ?? false,
+          announcement: settings?.announcement ?? '',
+        ));
+      }
+      if (username.isNotEmpty && !RegExp(r'^[a-z0-9_]{3,24}$').hasMatch(username)) {
+        return _sendHtml(res, signupPhonePage(
+          lang: lang,
+          error: signupErrorText(lang, 'username'),
+          phone: phone,
+          name: name,
+          username: username,
+          invite: form['invite'],
+          inviteRequired: settings?.invite.isNotEmpty ?? false,
+          announcement: settings?.announcement ?? '',
+        ));
+      }
+      if (username.isNotEmpty && _users!.bySlug.containsKey(username)) {
+        return _sendHtml(res, signupPhonePage(
+          lang: lang,
+          error: signupErrorText(lang, 'username'),
+          phone: phone,
+          name: name,
+          username: username,
+          invite: form['invite'],
+          inviteRequired: settings?.invite.isNotEmpty ?? false,
+          announcement: settings?.announcement ?? '',
+        ));
+      }
       if (settings != null && settings.invite.isNotEmpty && form['invite'] != settings.invite) {
         return _sendHtml(
             res,
@@ -699,9 +738,21 @@ class GymManeServer {
               announcement: settings?.announcement ?? '',
             ));
       }
-      return _sendHtml(res, signupCodePage(lang: lang, phone: result.phone!, name: name));
+      return _sendHtml(res, signupCodePage(lang: lang, phone: result.phone!, name: name, username: username));
     }
     if (path == '/signup/verify') {
+      if (name.trim().isEmpty) {
+        return _sendHtml(res, signupPhonePage(
+          lang: lang,
+          error: signupErrorText(lang, 'name'),
+          phone: phone,
+          name: name,
+          username: username,
+          invite: form['invite'],
+          inviteRequired: settings?.invite.isNotEmpty ?? false,
+          announcement: settings?.announcement ?? '',
+        ));
+      }
       final result = service.verify(phone, form['code'] ?? '');
       if (!result.ok) {
         final error = signupErrorText(lang, result.error!.id);
@@ -718,7 +769,23 @@ class GymManeServer {
         pendingSpace.pending = true;
         return _sendHtml(res, pendingPage(lang: lang));
       }
-      final user = existing ?? await _users!.create(result.phone!, name);
+      User? user = existing;
+      if (user == null) {
+        try {
+          user = await _users!.create(result.phone!, name, slug: username.isEmpty ? null : username);
+        } on StateError {
+          return _sendHtml(res, signupPhonePage(
+            lang: lang,
+            error: signupErrorText(lang, 'username'),
+            phone: phone,
+            name: name,
+            username: username,
+            invite: form['invite'],
+            inviteRequired: settings?.invite.isNotEmpty ?? false,
+            announcement: settings?.announcement ?? '',
+          ));
+        }
+      }
       final space = await _ensureUserSpace(user);
       if (user.pending) return _sendHtml(res, pendingPage(lang: lang));
       _setCookie(req, space, space.token!, 400 * 24 * 3600);

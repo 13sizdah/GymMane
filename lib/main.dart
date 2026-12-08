@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -20,6 +21,7 @@ import 'services/rest_alarm.dart';
 import 'services/screen_awake.dart';
 import 'state/fit_state.dart';
 import 'services/quick_tiles.dart';
+import 'services/server/server_link.dart';
 import 'services/watch_phone.dart';
 import 'wear/wear_app.dart';
 import 'wear/wear_surfaces.dart';
@@ -47,6 +49,15 @@ Future<void> main() async {
   GraphicsMode.load();
   AppIcon.load();
   fit.loadFromStore();
+  if (kIsWeb) {
+    unawaited(ServerLink.instance.info().then((info) {
+      if (info == null) return;
+      fit.adoptServerIdentity(
+        name: info['person'] is String ? info['person'] as String : null,
+        id: info['id'] is String ? info['id'] as String : null,
+      );
+    }));
+  }
   NfcTags.load();
   fit.syncPhotoReminder();
   fit.syncMeasureReminder();

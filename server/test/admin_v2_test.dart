@@ -187,16 +187,16 @@ void main() {
     await saveSettings(admin, {'invite': 'INV-1', 'prefixes': '0935'});
 
     final (badInvite, invitePage, _) = await call('POST', '/signup/request',
-        body: 'phone=09350000001&invite=NO', headers: {'accept-language': 'fa'});
+        body: 'phone=09350000001&invite=NO&name=Test', headers: {'accept-language': 'fa'});
     expect(badInvite, 200);
     expect(invitePage, contains('کد دعوت درست نیست'));
 
     final (badPrefix, prefixPage, _) = await call('POST', '/signup/request',
-        body: 'phone=09120000002&invite=INV-1', headers: {'accept-language': 'fa'});
+        body: 'phone=09120000002&invite=INV-1&name=Test', headers: {'accept-language': 'fa'});
     expect(prefixPage, contains('اجازهٔ ثبت‌نام ندارد'));
 
     final (ok, codePage, _) = await call('POST', '/signup/request',
-        body: 'phone=09350000002&invite=INV-1', headers: {'accept-language': 'fa'});
+        body: 'phone=09350000002&invite=INV-1&name=Test', headers: {'accept-language': 'fa'});
     expect(ok, 200);
     expect(codePage, contains('کد پیامکی'));
   });
