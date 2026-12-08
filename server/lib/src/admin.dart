@@ -9,6 +9,7 @@ import 'admin_store.dart';
 import 'config.dart';
 import 'server.dart';
 import 'signup.dart';
+import 'social.dart';
 import 'sms.dart';
 
 class Admin {
@@ -25,6 +26,7 @@ class Admin {
     required this.spaces,
     required this.startedAt,
     required this.version,
+    required this.social,
     required this.smsStore,
     required this.smsFactory,
     required this.smsReady,
@@ -48,6 +50,7 @@ class Admin {
   final List<Space> spaces;
   final DateTime startedAt;
   final String version;
+  final SocialStore social;
   final SmsStore smsStore;
   final SmsTransport Function(SmsConfig) smsFactory;
   final bool Function() smsReady;
@@ -196,6 +199,9 @@ class Admin {
     }
     if (path == '/admin' && req.method == 'GET') return _html(res, _dashboard(lang, q));
     if (path == '/admin/notifications' && req.method == 'GET') return _html(res, _notificationsPage(lang));
+    if (path == '/admin/social' && req.method == 'GET') return _html(res, _socialPage(lang));
+    final socialDelete = RegExp(r'^/admin/social/([a-f0-9]+)/delete$').firstMatch(path);
+    if (socialDelete != null && req.method == 'POST') return _socialDelete(req, res, lang, socialDelete.group(1)!);
     if (path == '/admin/notifications/dismiss' && req.method == 'POST') return _dismissNotice(req, res, lang);
     if (path == '/admin/users' && req.method == 'GET') return _html(res, _usersPage(lang, q));
     if (path == '/admin/users/bulk' && req.method == 'POST') return _bulk(req, res, lang);
@@ -281,6 +287,7 @@ class Admin {
     settings.signup = form['signup'] == '1';
     settings.approval = form['approval'] == '1';
     settings.maintenance = form['maintenance'] == '1';
+    settings.social = form['social'] == '1';
     settings.invite = (form['invite'] ?? '').trim();
     settings.prefixes = (form['prefixes'] ?? '').trim();
     settings.announcement = (form['announcement'] ?? '').trim();
@@ -1053,6 +1060,43 @@ ${_flash(lang)}
     return (lang == 'fa' ? fa : en)[status] ?? status;
   }
 
+  String _socialPage(String lang) {
+    final s = _strings(lang);
+    final posts = social.posts.reversed.take(50).toList();
+    final rows = StringBuffer();
+    for (final p in posts) {
+      final reactions = p.reactions.entries.map((e) => '${e.key} ${e.value.length}').join(' · ');
+      rows.write('<tr><td>${_esc(p.name)}<br><span class="muted" style="font-size:11px">@${_esc(p.author)}</span></td>'
+          '<td>${_esc(p.text.length > 140 ? p.text.substring(0, 140) : p.text)}</td>'
+          '<td><span class="badge">${_esc(p.visibility)}</span></td>'
+          '<td class="muted">${_esc(reactions)}</td>'
+          '<td class="muted">${_esc(p.createdAt.toIso8601String().split('T').first)}</td>'
+          '<td><form method="post" action="/admin/social/${p.id}/delete" onsubmit="return confirm(\'${_esc(s['delete']!)}?\')">'
+          '<input type="hidden" name="csrf" value="${_csrf()}"><button class="danger">${_esc(s['delete']!)}</button></form></td></tr>');
+    }
+    if (rows.isEmpty) rows.write('<tr><td colspan="6" class="muted">${_esc(s['noPosts']!)}</td></tr>');
+    return _page(lang, '''
+<h2>${_esc(s['social']!)}</h2>
+${_flash(lang)}
+<div class="card inline">
+  <span class="muted">${_esc(s['socialHint']!)}</span>
+  <a class="btn ghost" style="margin-inline-start:auto" href="/admin/settings">${_esc(s['settings']!)}</a>
+</div>
+<div class="card" style="overflow:auto"><table><thead><tr><th>${_esc(s['name']!)}</th><th>${_esc(s['post']!)}</th><th>${_esc(s['status']!)}</th><th>reactions</th><th>${_esc(s['time']!)}</th><th></th></tr></thead><tbody>$rows</tbody></table></div>
+''');
+  }
+
+  Future<void> _socialDelete(HttpRequest req, HttpResponse res, String lang, String id) async {
+    if (!_writer) return _forbidden(res, lang);
+    final form = await _form(req);
+    if (!_csrfOk(form)) return _forbidden(res, lang, csrf: true);
+    final post = social.byId(id);
+    if (post == null) return _redirect(res, '/admin/social', err: 'missing');
+    await social.remove(id);
+    audit.add(admin: _me!.username, action: 'social delete', target: id, ip: ipOf(req));
+    _redirect(res, '/admin/social', ok: 'deleted');
+  }
+
   Future<String> _smsPage(String lang, Map<String, String> q) async {
     final s = _strings(lang);
     final cfg = smsStore.config;
@@ -1146,6 +1190,7 @@ ${_flash(lang)}
 <div class="card">
   <h3 style="margin-top:0">${_esc(s['runtime']!)}</h3>
   <label><input type="checkbox" name="maintenance" value="1" ${settings.maintenance ? 'checked' : ''}> ${_esc(s['maintenance']!)}</label><br>
+  <label><input type="checkbox" name="social" value="1" ${settings.social ? 'checked' : ''}> ${_esc(s['socialOn']!)}</label><br>
   <label class="muted">${_esc(s['announcement']!)}<br><input type="text" name="announcement" value="${_esc(settings.announcement)}" style="width:100%"></label>
 </div>
 <div class="card">
@@ -1474,6 +1519,11 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'purpose': 'کاربرد',
           'noSms': 'هنوز پیامکی ارسال نشده.',
           'smsMissing': 'پیامک تنظیم نشده است.',
+          'social': 'شبکهٔ اجتماعی',
+          'socialOn': 'فید فعالیت روشن باشد',
+          'socialHint': 'پست‌های کاربران همین سرور؛ حذف پست از اینجا انجام می‌شود.',
+          'noPosts': 'هنوز پستی منتشر نشده.',
+          'post': 'پست',
           'smsConnection': 'اتصال ملی پیامک',
           'connected': 'متصل',
           'disconnected': 'قطع',
@@ -1642,6 +1692,11 @@ ${_pager('/admin/audit?action=${Uri.encodeQueryComponent(action)}&admin=${Uri.en
           'purpose': 'Purpose',
           'noSms': 'No SMS yet.',
           'smsMissing': 'SMS is not configured.',
+          'social': 'Community',
+          'socialOn': 'Activity feed on',
+          'socialHint': 'Posts from users of this server; delete them here.',
+          'noPosts': 'No posts yet.',
+          'post': 'Post',
           'smsConnection': 'Melli Payamak connection',
           'connected': 'Connected',
           'disconnected': 'Down',
@@ -1886,6 +1941,7 @@ label input[type=checkbox]{width:16px;height:16px}
     final s = _strings(lang);
     if (_path.startsWith('/admin/users')) return s['users']!;
     if (_path.startsWith('/admin/pending')) return s['pending']!;
+    if (_path.startsWith('/admin/social')) return s['social']!;
     if (_path.startsWith('/admin/sms')) return s['sms']!;
     if (_path.startsWith('/admin/backups')) return s['backups']!;
     if (_path.startsWith('/admin/audit')) return s['audit']!;
@@ -1914,6 +1970,7 @@ label input[type=checkbox]{width:16px;height:16px}
       ..write(_navItem('/admin', s['dashboard']!, 'grid', exact: true))
       ..write(_navItem('/admin/users', s['users']!, 'users'))
       ..write(_navItem('/admin/pending', s['pending']!, 'clock', badge: pendingCount))
+      ..write(_navItem('/admin/social', s['social']!, 'users'))
       ..write(_navItem('/admin/sms', s['sms']!, 'message'))
       ..write(_navItem('/admin/backups', s['backups']!, 'database'))
       ..write('<div class="menu-label">${_esc(s['tools']!)}</div>')

@@ -317,6 +317,7 @@ class Settings {
     this.signup = false,
     this.approval = false,
     this.maintenance = false,
+    this.social = true,
     this.invite = '',
     this.prefixes = '',
     this.smsTemplate = '',
@@ -329,6 +330,7 @@ class Settings {
   bool signup;
   bool approval;
   bool maintenance;
+  bool social;
   String invite;
   String prefixes;
   String smsTemplate;
@@ -341,6 +343,7 @@ class Settings {
         'signup': signup,
         'approval': approval,
         'maintenance': maintenance,
+        'social': social,
         'invite': invite,
         'prefixes': prefixes,
         'smsTemplate': smsTemplate,
@@ -359,6 +362,7 @@ class Settings {
       s.signup = data['signup'] as bool? ?? s.signup;
       s.approval = data['approval'] as bool? ?? false;
       s.maintenance = data['maintenance'] as bool? ?? false;
+      s.social = data['social'] as bool? ?? true;
       s.invite = data['invite'] as String? ?? '';
       s.prefixes = data['prefixes'] as String? ?? '';
       s.smsTemplate = (data['smsTemplate'] as String?)?.trim().isNotEmpty == true

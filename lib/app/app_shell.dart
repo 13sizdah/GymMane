@@ -9,11 +9,13 @@ import 'package:flutter/services.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 import '../l10n/l10n.dart';
+import '../l10n/social_strings.dart';
 import '../screens/about_screen.dart';
 import '../screens/ai_plan_screen.dart';
 import '../screens/compare_screen.dart';
 import '../screens/exercise_detail_screen.dart';
 import '../screens/exercises_screen.dart';
+import '../screens/feed_screen.dart';
 import '../screens/gym_pass_screen.dart';
 import '../screens/history_screen.dart';
 import '../screens/home_screen.dart';
@@ -710,6 +712,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver, Single
         return ProfileScreen();
       case 'preferences':
         return SettingsScreen();
+      case 'feed':
+        return const FeedScreen();
       case 'moments':
         return MomentsScreen();
       case 'awards':
@@ -1329,6 +1333,7 @@ class _Sidebar extends StatelessWidget {
         'nutrition' => sentenceCase(t.nutrition),
         'recovery' => sentenceCase(t.recoveryTitle),
         'routes' => sentenceCase(t.routesBeta),
+        'feed' => SocialText().title,
         _ => titleCase(t.settings),
       };
 

@@ -7,6 +7,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import '../app/desktop.dart';
 import '../widgets/medal.dart' show Medal;
 import '../l10n/l10n.dart';
+import '../l10n/social_strings.dart';
 import '../models/exercise.dart';
 import '../models/workout.dart';
 import '../state/fit_state.dart';
@@ -379,7 +380,14 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 8),
+        IconButton(
+          tooltip: SocialText().title,
+          visualDensity: VisualDensity.compact,
+          onPressed: () => fit.pushRoute('feed'),
+          icon: Icon(PhosphorIconsRegular.users, size: 20, color: gc.textSecondary),
+        ),
+        const SizedBox(width: 2),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: fit.goProgress,

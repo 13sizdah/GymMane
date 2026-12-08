@@ -11,6 +11,7 @@ import 'admin_store.dart';
 import 'config.dart';
 import 'media_store.dart';
 import 'signup.dart';
+import 'social.dart';
 import 'sms.dart';
 import 'phone_sync.dart';
 import 'pages.dart';
@@ -104,6 +105,7 @@ class GymManeServer {
   Settings? _settings;
   AdminStore? _adminStore;
   AdminSessions? _adminSessions;
+  SocialStore? _social;
   AuditLog? _audit;
   ActivityLog? _activity;
   SmsLog? _smsLog;
@@ -148,6 +150,8 @@ class GymManeServer {
     _audit = AuditLog(File('${adminDir.path}/audit.jsonl'));
     _activity = ActivityLog(File('${adminDir.path}/activity.json'));
     _smsLog = SmsLog(File('${adminDir.path}/sms.jsonl'));
+    _social = SocialStore(Directory('${config.dataDir}/social'));
+    await _social!.load();
 
     _smsStore = SmsStore(File('${adminDir.path}/sms.json'), env: config.sms);
     await _smsStore!.load();
@@ -173,6 +177,7 @@ class GymManeServer {
         spaces: spaces,
         startedAt: DateTime.now(),
         version: serverVersion,
+        social: _social!,
         smsStore: _smsStore!,
         smsFactory: smsFactory ?? MelliPayamakSms.new,
         smsReady: () => _smsStore!.config?.configured ?? false,
@@ -491,6 +496,123 @@ class GymManeServer {
     return diff == 0;
   }
 
+  User? _socialUser(Space space) {
+    final slug = space.person?.name;
+    if (slug == null) return null;
+    final user = _users?.bySlug[slug];
+    if (user == null || user.disabled || user.pending) return null;
+    return user;
+  }
+
+  final Map<String, List<DateTime>> _postTimes = {};
+
+  Future<Map<String, dynamic>> _jsonBody(HttpRequest req) async {
+    final bytes = await _body(req, 32 * 1024);
+    if (bytes == null) return const {};
+    try {
+      final data = jsonDecode(utf8.decode(bytes));
+      return data is Map ? data.cast<String, dynamic>() : const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> _socialApi(HttpRequest req, HttpResponse res, Space space, String route) async {
+    final social = _social;
+    final user = _socialUser(space);
+    if (social == null) return _json(res, {'error': 'social off'}, status: HttpStatus.notFound);
+    if (user == null) return _json(res, {'error': 'sign in'}, status: HttpStatus.unauthorized);
+    if (_settings?.social == false) return _json(res, {'error': 'social off'}, status: HttpStatus.forbidden);
+    final slug = user.slug;
+    final method = req.method;
+
+    if (route == 'feed' && method == 'GET') {
+      final q = req.uri.queryParameters;
+      final before = DateTime.tryParse(q['before'] ?? '');
+      final limit = (int.tryParse(q['limit'] ?? '') ?? 20).clamp(1, 50);
+      final posts = social.feedFor(slug, before: before, limit: limit);
+      final last = posts.isEmpty ? null : posts.last.createdAt.toIso8601String();
+      return _json(res, {
+        'posts': [for (final p in posts) p.toJson(viewer: slug)],
+        'next': posts.length == limit ? last : null,
+        'me': {'slug': slug, 'name': user.name},
+      });
+    }
+    if (route == 'people' && method == 'GET') {
+      final people = _users!.all.where((u) => u.slug != slug && !u.disabled && !u.pending).map((u) => {
+            'slug': u.slug,
+            'name': u.name,
+            'following': social.isFollowing(slug, u.slug),
+            'followers': social.followerCount(u.slug),
+          }).toList();
+      return _json(res, {'people': people});
+    }
+    if (route == 'posts' && method == 'POST') {
+      final data = await _jsonBody(req);
+      final text = (data['text'] ?? '').toString().trim();
+      final summary = (data['summary'] as Map?)?.cast<String, dynamic>() ?? const <String, dynamic>{};
+      if (text.isEmpty && summary.isEmpty) {
+        return _json(res, {'error': 'empty'}, status: HttpStatus.badRequest);
+      }
+      final now = DateTime.now();
+      final times = _postTimes[slug] ??= [];
+      times.removeWhere((t) => now.difference(t).inHours >= 1);
+      if (times.length >= 10) return _json(res, {'error': 'busy'}, status: HttpStatus.tooManyRequests);
+      times.add(now);
+      final kind = (data['kind'] ?? 'activity').toString();
+      final visibility = (data['visibility'] ?? 'server').toString();
+      final cleanSummary = <String, dynamic>{};
+      summary.forEach((k, v) {
+        if (const {'title', 'detail', 'stat', 'kind'}.contains(k) && v != null) {
+          cleanSummary[k] = v.toString().replaceAll(RegExp(r'[\x00-\x1f<>]'), ' ').trim();
+        }
+      });
+      final post = await social.add(
+        author: slug,
+        name: user.name,
+        text: text,
+        kind: const {'activity', 'workout', 'record'}.contains(kind) ? kind : 'activity',
+        summary: cleanSummary,
+        visibility: visibility,
+      );
+      _audit?.add(admin: slug, action: 'social post', target: post.id, ip: _ip(req));
+      return _json(res, {'post': post.toJson(viewer: slug)});
+    }
+    final react = RegExp(r'^posts/([a-f0-9]+)/react$').firstMatch(route);
+    if (react != null && method == 'POST') {
+      final data = await _jsonBody(req);
+      final emoji = (data['emoji'] ?? 'heart').toString();
+      if (!const {'heart', 'fire', 'clap'}.contains(emoji)) {
+        return _json(res, {'error': 'emoji'}, status: HttpStatus.badRequest);
+      }
+      final post = social.byId(react.group(1)!);
+      if (post == null || !social.canSee(slug, post)) return _json(res, {'error': 'missing'}, status: HttpStatus.notFound);
+      await social.toggleReaction(post.id, slug, emoji);
+      return _json(res, {'post': post.toJson(viewer: slug)});
+    }
+    final delete = RegExp(r'^posts/([a-f0-9]+)$').firstMatch(route);
+    if (delete != null && method == 'DELETE') {
+      final post = social.byId(delete.group(1)!);
+      if (post == null) return _json(res, {'error': 'missing'}, status: HttpStatus.notFound);
+      if (post.author != slug) return _json(res, {'error': 'forbidden'}, status: HttpStatus.forbidden);
+      await social.remove(post.id);
+      _audit?.add(admin: slug, action: 'social delete', target: post.id, ip: _ip(req));
+      return _json(res, {'ok': true});
+    }
+    final follow = RegExp(r'^follow/([a-z0-9_-]+)$').firstMatch(route);
+    if (follow != null && (method == 'POST' || method == 'DELETE')) {
+      final target = follow.group(1)!;
+      if (target == slug) return _json(res, {'error': 'self'}, status: HttpStatus.badRequest);
+      final other = _users?.bySlug[target];
+      if (other == null || other.disabled || other.pending) {
+        return _json(res, {'error': 'missing'}, status: HttpStatus.notFound);
+      }
+      await social.follow(slug, target, on: method == 'POST');
+      return _json(res, {'following': method == 'POST'});
+    }
+    _json(res, {'error': 'not found'}, status: HttpStatus.notFound);
+  }
+
   void _json(HttpResponse res, Object body, {int status = HttpStatus.ok}) {
     res.statusCode = status;
     res.headers.contentType = ContentType.json;
@@ -530,6 +652,7 @@ class GymManeServer {
         'sync': sync?.info ?? {'enabled': false},
       });
     }
+    if (route.startsWith('social')) return _socialApi(req, res, space, route.substring(7));
     if (route == 'rev' && method == 'GET') return _json(res, {'rev': store.current.rev});
     if (route == 'state') {
       if (method == 'GET') {
