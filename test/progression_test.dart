@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => setAppLanguage('en'));
+  tearDown(() => setAppLanguage('fa'));
 
   group('descarga automática', () {
     setUp(() async {

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
@@ -58,19 +57,19 @@ void main() {
     expect(fit.personalRecords, isA<List<PersonalRecord>>());
   });
 
-  test('an unknown language falls back to English instead of crashing', () {
+  test('an unknown language falls back to Persian instead of crashing', () {
     setAppLanguage('xx');
-    expect(appLanguage, 'en');
+    expect(appLanguage, 'fa');
     setAppLanguage('es-419');
     expect(appLanguage, 'es');
   });
 
-  test('a fresh install follows the phone language', () async {
+  test('a fresh install starts in Persian', () async {
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     fit.loadFromStore();
-    final phone = PlatformDispatcher.instance.locale.languageCode.toLowerCase();
-    expect(fit.language, phone == 'es' ? 'es' : 'en');
+    expect(fit.language, 'fa');
+    expect(fit.languageAuto, isTrue);
   });
 
   test('a chosen language always beats the phone one', () async {

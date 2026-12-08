@@ -1,8 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/state/fit_state.dart';
 
 void main() {
+  setUp(() => setAppLanguage('en'));
+  tearDown(() => setAppLanguage('fa'));
   testWidgets('selecting a muscle updates the Train screen immediately', (tester) async {
 
     fit.onboarded = true;

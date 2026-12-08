@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/catalog/exercise_catalog.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/models/exercise.dart';
 import 'package:gymmane/models/note.dart';
 import 'package:gymmane/services/backup_zip.dart';
@@ -25,6 +26,7 @@ void main() {
   final bench = kExercises.firstWhere((e) => e.equipment == 'Barbell');
 
   setUp(() async {
+    setAppLanguage('en');
     SharedPreferences.setMockInitialValues({});
     await Store.instance.init();
     tmp = await Directory.systemTemp.createTemp('gymmane_media');

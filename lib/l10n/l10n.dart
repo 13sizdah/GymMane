@@ -41,8 +41,8 @@ String groupedInt(int n) {
 const Map<String, Map<String, String>> _catalogNames = {'es': kExerciseNameEs, 'fa': kExerciseNameFa, 'it': kExerciseNameIt, 'pt': kExerciseNamePt, 'zh': kExerciseNameZh};
 const Map<String, Map<String, List<String>>> _catalogSteps = {'es': kExerciseStepsEs, 'fa': kExerciseStepsFa, 'it': kExerciseStepsIt, 'pt': kExerciseStepsPt, 'vi': kExerciseStepsVi, 'zh': kExerciseStepsZh};
 
-String appLanguage = 'en';
-AppLocalizations t = lookupAppLocalizations(const Locale('en'));
+String appLanguage = 'fa';
+AppLocalizations t = lookupAppLocalizations(const Locale('fa'));
 
 String health(String text) => !kIsWeb && Platform.isIOS ? text.replaceAll('Health Connect', 'Apple Health') : text;
 
@@ -66,7 +66,7 @@ String resolveLanguage(String code) {
   final parts = code.toLowerCase().split(RegExp('[-_]'));
   final base = parts.first;
   if (base == 'zh' && parts.skip(1).any(const {'hant', 'tw', 'hk', 'mo'}.contains)) return 'zh_Hant';
-  return appLanguages.contains(base) ? base : 'en';
+  return appLanguages.contains(base) ? base : 'fa';
 }
 
 void setAppLanguage(String code) {

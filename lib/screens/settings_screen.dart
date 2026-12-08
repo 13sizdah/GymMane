@@ -2329,6 +2329,14 @@ class _LanguageSheet extends StatelessWidget {
             child: OptionGroup(
               scroll: true,
               [
+                OptionItem(
+                  '${t.autoValue} · ${languageNameOf('fa')}',
+                  selected: fit.languageAuto,
+                  onTap: () {
+                    fit.setLanguageAuto();
+                    Navigator.of(context).pop();
+                  },
+                ),
                 for (final code in appLanguages)
                   OptionItem(
                     languageNameOf(code),

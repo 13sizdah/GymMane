@@ -120,6 +120,7 @@ class FitState extends FitCore
   void loadFromStore() {
     final data = withMergedExercises(Store.instance.load());
     _loading = true;
+    languageAuto = data['languageAuto'] as bool? ?? true;
     if (data['language'] == null) _adoptDeviceLanguage();
     if (data.isNotEmpty) {
       profile = Profile.fromJson((data['profile'] as Map?)?.cast<String, dynamic>() ?? {});
@@ -131,7 +132,7 @@ class FitState extends FitCore
       units = data['units'] as String? ?? 'kg';
       lengthUnits = FitCore._lengthFrom(data['lengthUnits']);
 
-      _applyLanguage(data['language'] as String? ?? language);
+      _applyLanguage(languageAuto ? 'fa' : (data['language'] as String? ?? language));
       restSeconds = (data['rest'] as num?)?.toInt() ?? 90;
       miniRestSeconds = (data['miniRest'] as num?)?.toInt() ?? 20;
       changeRestSeconds = (data['changeRest'] as num?)?.toInt() ?? 0;
@@ -603,6 +604,7 @@ class FitState extends FitCore
         'units': units,
         if (lengthUnits.isNotEmpty) 'lengthUnits': lengthUnits,
         'language': language,
+        'languageAuto': languageAuto,
         'rest': restSeconds,
         'miniRest': miniRestSeconds,
         'changeRest': changeRestSeconds,
@@ -977,7 +979,8 @@ class FitState extends FitCore
     themePref = _themeFrom(map, fallback: themePref);
     units = map['units'] as String? ?? units;
     lengthUnits = map.containsKey('lengthUnits') ? FitCore._lengthFrom(map['lengthUnits']) : lengthUnits;
-    _applyLanguage(map['language'] as String? ?? language);
+    languageAuto = map['languageAuto'] as bool? ?? languageAuto;
+    _applyLanguage(languageAuto ? 'fa' : (map['language'] as String? ?? language));
     restSeconds = (map['rest'] as num?)?.toInt() ?? restSeconds;
     miniRestSeconds = (map['miniRest'] as num?)?.toInt() ?? miniRestSeconds;
     changeRestSeconds = (map['changeRest'] as num?)?.toInt() ?? changeRestSeconds;

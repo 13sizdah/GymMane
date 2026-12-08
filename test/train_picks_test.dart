@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymmane/app/gymmane_app.dart';
+import 'package:gymmane/l10n/l10n.dart';
 import 'package:gymmane/state/fit_state.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 
 void main() {
+  setUp(() => setAppLanguage('en'));
+  tearDown(() => setAppLanguage('fa'));
   testWidgets('TrainScreen step 2 displays reset picks button and toggles selection', (tester) async {
     fit.onboarded = true;
     fit.selectedMuscles.clear();

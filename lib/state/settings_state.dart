@@ -175,12 +175,12 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   bool onboarded = false;
   bool alarmAllowed = true;
   int? alarmAskedAt;
-  String language = 'en';
+  String language = 'fa';
+  bool languageAuto = true;
 
   Locale get locale => localeOf(language);
 
-  void _adoptDeviceLanguage() =>
-      _applyLanguage(PlatformDispatcher.instance.locale.toLanguageTag());
+  void _adoptDeviceLanguage() => _applyLanguage('fa');
 
   void _applyLanguage(String code) {
     setAppLanguage(code);
@@ -247,7 +247,16 @@ mixin SettingsState on FitCore, ToolsState, LibraryState {
   }
 
   void setLanguage(String code) {
+    languageAuto = false;
     _applyLanguage(code);
+    _persist();
+    _refreshWidgets();
+    notifyListeners();
+  }
+
+  void setLanguageAuto() {
+    languageAuto = true;
+    _applyLanguage('fa');
     _persist();
     _refreshWidgets();
     notifyListeners();
