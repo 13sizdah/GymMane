@@ -338,6 +338,10 @@ class GymManeServer {
     final space = parts.isEmpty ? null : spaceOf(parts.first.toLowerCase());
     if (space == null) {
       if (path == '/api/health') return _json(res, {'ok': true});
+      if (parts.isNotEmpty && parts.first == 'api') {
+        await _serve(req, spaces.first, path);
+        return;
+      }
       if (parts.isNotEmpty && parts.first != 'api' && parts.last.contains('.') && parts.last != 'index.html') {
         return _static(req, path, null);
       }

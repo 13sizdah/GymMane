@@ -277,7 +277,7 @@ void main() {
       expect(unknown, 302);
       expect(h2.value('location'), '/');
       final (rootApi, _, _) = await call('GET', '/api/state');
-      expect(rootApi, 302);
+      expect(rootApi, 204, reason: 'the root app talks to the owner space now');
       final (health, _, _) = await call('GET', '/api/health');
       expect(health, 200);
     });
