@@ -520,10 +520,12 @@ class GymManeServer {
   Future<void> _socialApi(HttpRequest req, HttpResponse res, Space space, String route) async {
     final social = _social;
     final user = _socialUser(space);
+    final rootOwner = user == null && space.person == null;
     if (social == null) return _json(res, {'error': 'social off'}, status: HttpStatus.notFound);
-    if (user == null) return _json(res, {'error': 'sign in'}, status: HttpStatus.unauthorized);
+    if (user == null && !rootOwner) return _json(res, {'error': 'sign in'}, status: HttpStatus.unauthorized);
     if (_settings?.social == false) return _json(res, {'error': 'social off'}, status: HttpStatus.forbidden);
-    final slug = user.slug;
+    final slug = user?.slug ?? 'admin';
+    final displayName = user?.name ?? 'Admin';
     final method = req.method;
 
     if (route == 'feed' && method == 'GET') {
@@ -535,7 +537,7 @@ class GymManeServer {
       return _json(res, {
         'posts': [for (final p in posts) p.toJson(viewer: slug)],
         'next': posts.length == limit ? last : null,
-        'me': {'slug': slug, 'name': user.name},
+        'me': {'slug': slug, 'name': displayName},
       });
     }
     if (route == 'people' && method == 'GET') {
@@ -569,7 +571,7 @@ class GymManeServer {
       });
       final post = await social.add(
         author: slug,
-        name: user.name,
+        name: displayName,
         text: text,
         kind: const {'activity', 'workout', 'record'}.contains(kind) ? kind : 'activity',
         summary: cleanSummary,
